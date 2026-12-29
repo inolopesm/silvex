@@ -88,7 +88,7 @@ enum Running {
             var path = [CChar](repeating:0,count:4096)
             guard proc_pidpath(pid,&path,UInt32(path.count)) > 0 else { return true }
             let name = (String(cString:path) as NSString).lastPathComponent.lowercased()
-            return name.contains("winmac") || ["sh","bash","zsh"].contains(name) || (started(pid) ?? now) > now.addingTimeInterval(-60)
+            return [EngineName.file,EngineName.fileBefore].contains(where:name.contains) || ["sh","bash","zsh"].contains(name) || (started(pid) ?? now) > now.addingTimeInterval(-60)
         }
         return busy ? [] : left
     }

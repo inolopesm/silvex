@@ -17,7 +17,7 @@ Everything in detail. For the short version, see the [README](../README.md).
 **Graphics** also sets the resolution, render scale, sharpness, water, view distance, traffic and crowds. Changes apply the next time you play, except for the upscaler and extra sharpening. The two that matter most for smoothness:
 
 - **Frame rate** is the most frames the game renders each second. **Auto** holds a MacBook Air to 20 in the game world, or 15 with 4x, so heat does not slow it down halfway through. The intro and menus run at 30.
-- **Resolution** offers 1440p and 4K on an M3 Pro or better with 24 GB of memory. The game then runs as on a Series X console, which needs more memory and runs warmer. **Upscaler mode** sets how large it renders. We have not measured these two in a game yet.
+- **Resolution** offers 1440p and 4K on an M3 Pro or better with 24 GB of memory. The game then uses its larger profile, which needs more memory and runs warmer. **Upscaler mode** sets how large it renders. We have not measured these two in a game yet.
 - **Render scale** stops at 66% for a 1080p output, or 62% with Ultra water. The game itself cannot start with a larger picture: it runs out of the memory it sets aside for it.
 - **Quick response** shows each real frame at once and predicts the pictures after it, in place of making them between two real frames, which holds the newer one back. It is on with 3x and 4x, and off with 2x, where you can turn it on. A prediction can be wrong for a moment, for example at the edge of something that turns. Turn it off if you prefer cleaner edges to quicker controls.
 - **Frame generation** is how many frames you see for each rendered one. 20 rendered at 2x shows up to 40, and at 3x up to 60. 3x and 4x can smear fast motion, and have not been tested in long play. Each made frame shows the moment it is on your screen for, and text and the map stay whole.
@@ -32,7 +32,7 @@ Also on that page:
 - **Steady play** makes the world lighter in small steps when the Mac gets hot or short of memory. It steps in at the first signs of heat, before the speed is gone, and stops when a step brings nothing. **Balanced** is the default on a Mac without a fan. It never goes above your own settings.
 - **Picture fixes** are steadier thin edges, smoother light, and reflections on car glass without blocks. They cost frames, so they are off unless you turn them on.
 - **How frames are made** chooses the method for generated frames. **Smart** is the default. The other three are there if you see trails or tearing. Before M5, all four are Apple's MetalFX.
-- **Screen effects** turns blur, dark corners and heat haze on or off. Motion blur is off by default, because it smears generated frames. **Richer trees and grass** and **Richer light and surfaces** go above the Series S picture, and cost frames.
+- **Screen effects** turns blur, dark corners and heat haze on or off. Motion blur is off by default, because it smears generated frames. **Richer trees and grass** and **Richer light and surfaces** go above the game's own picture, and cost frames.
 
 <p align="center"><img src="graphics-page.png" width="480" alt="The Graphics page with the preset picker and picture settings"></p>
 
@@ -89,7 +89,11 @@ Pair a DualSense, DualShock or other controller in macOS, or use the keyboard an
 
 **Controls → Remap Buttons and Keys** changes them.
 
-**Graphics → Show frame rate** starts with Silvex's own counter, in the right corner. **Metal HUD** shows Apple's figures there instead: every frame shown, graphics time, memory and a chart. **Off** shows no figures. The name **Silvex Launcher** stays in the left corner with all three.
+**Controls → Keyboard layout** keeps the keys in the same place on an AZERTY, QWERTZ or Colemak keyboard: W A S D is Z Q S D on AZERTY. **Automatic** follows your Mac. **Custom**, or **Change Keys…**, lets you set your own key for every action: click the action, then press the key. It is the same list as the game's own key settings, so a change in either place shows in both. Choosing a ready-made layout puts your own keys aside, and **Custom** brings them back.
+
+**Graphics → Show frame rate** starts with Silvex's own counter, in the left corner under the name. **Metal HUD** shows Apple's figures on the right instead: every frame shown, graphics time, memory and a chart. **Off** shows no figures. The name **Silvex Launcher** stays in the left corner with all three.
+
+**Graphics → Fade the overlay** makes the name and the figures very faint. You can switch it while you play. With **Metal HUD**, Apple's figures follow at the next start.
 
 **Full screen** uses macOS's own, and the game runs as an app of its own, called Silvex Launcher. macOS decides whether to turn on Game Mode for it. That part has not been confirmed yet.
 

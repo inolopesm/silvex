@@ -108,7 +108,7 @@ def layout(cols, rows, selected=0, help_page=False, preview=False, local=False, 
     right = f"{brand}   /   16 GB   /   1080p OUT" if width >= 56 else "16 GB · 1080p"
     if local and 35 <= width < 56:
         right = "M5 · 16 GB · 1080p"
-    lines = [spread(width, span("/// WINMAC  WASD", AQUA, INK, True), span(right, SOFT))]
+    lines = [spread(width, span("/// SILVEX  WASD", AQUA, INK, True), span(right, SOFT))]
     if help_page:
         lines += [[], [span("KEYBOARD CONTROLS", PINK, INK, True)], []]
         for name, keys in HELP:

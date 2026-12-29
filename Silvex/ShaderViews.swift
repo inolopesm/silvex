@@ -45,7 +45,7 @@ struct ShaderDashboard: View {
     }
     var body: some View {
         let q = store.shaders
-        PageView(title:"Shaders",detail:"New games compile these on first run. Playing gets smoother once they finish.") {
+        PageView(title:"Shaders",detail:"New games compile these on first run. Playing gets smoother once they finish.",sticker:.layers) {
             if store.waiting { Button(tr("Skip Waiting")) { store.skipWaiting() }.glassButton() }
         } content: {
             if store.tracking && q.latest != nil { HStack {

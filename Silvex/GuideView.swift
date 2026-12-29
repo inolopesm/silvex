@@ -48,7 +48,6 @@ private struct ChipPicture: View {
 private struct FolderPicture: View {
     let added:Bool
     var open = false
-    @Environment(\.accessibilityReduceMotion) private var still
     private func paper(_ name:String) -> some View {
         RoundedRectangle(cornerRadius:10,style:.continuous).fill(LinearGradient(colors:[.white,Color(rgb:0xDCE0EC)],startPoint:.top,endPoint:.bottom))
             .overlay(alignment:.top) {
@@ -73,7 +72,7 @@ private struct FolderPicture: View {
                 .overlay(Image(systemName:added ? "checkmark" : "plus").font(.system(size:44,weight:.bold)).foregroundStyle(.white.opacity(0.94)))
                 .frame(width:250,height:112)
         }.frame(width:260,height:196,alignment:.bottom).environment(\.layoutDirection,.leftToRight)
-            .animation(still ? nil:.snappy(duration:0.25),value:open).accessibilityHidden(true)
+            .accessibilityHidden(true)
     }
 }
 
@@ -98,7 +97,6 @@ struct GuideView: View {
     @ObservedObject var store: Store
     let step: Int
     static let last = 4
-    @Environment(\.accessibilityReduceMotion) private var still
     private let clock = Timer.publish(every:4,on:.main,in:.common).autoconnect()
     private var ready:Bool { !store.needsEngine && !store.installing }
 
@@ -115,7 +113,7 @@ struct GuideView: View {
             FoldedS().trim(from:0,to:FoldedS.portion(strokes)).stroke(
                 LinearGradient(stops:[.init(color:.white,location:0),.init(color:Color(rgb:0xC4C2BA),location:0.55),.init(color:Color(rgb:0x4A63F0),location:0.86)],
                                startPoint:UnitPoint(x:0.66,y:0.07),endPoint:UnitPoint(x:0.27,y:0.96)),style:line)
-        }.frame(width:width,height:width*0.9).animation(still ? nil:.smooth(duration:0.7),value:strokes)
+        }.frame(width:width,height:width*0.9)
             .environment(\.layoutDirection,.leftToRight)
             .accessibilityElement(children:.ignore).accessibilityLabel(tr("Step \(step+1) of \(Self.last+1)"))
     }
@@ -256,10 +254,6 @@ struct GuideView: View {
 
     // MARK: Moving on
 
-    /// The old page is gone before the new one shows, so that two texts never lie on each other.
-    private var turn:AnyTransition {
-        still ? .identity : .asymmetric(insertion:.opacity.animation(.easeOut(duration:0.28).delay(0.12)),removal:.opacity.animation(.easeOut(duration:0.1)))
-    }
     private func quiet(_ title:String,_ action:@escaping () -> Void) -> some View {
         Button(action:action) { Text(tr:title).padding(.vertical,12).contentShape(Rectangle()) }
             .buttonStyle(.plain).font(.system(size:15,weight:.medium)).foregroundStyle(Color.soft)
@@ -302,7 +296,7 @@ struct GuideView: View {
                 case 3: graphics
                 default: if store.installing { working } else if ready { finished } else { needs }
                 }
-            }.modifier(Fitting()).id(step).transition(turn).frame(maxHeight:.infinity,alignment:.top)
+            }.modifier(Fitting()).id(step).frame(maxHeight:.infinity,alignment:.top)
             footer.padding(.top,14)
         }.padding(.horizontal,64).padding(.bottom,36).frame(maxWidth:.infinity,maxHeight:.infinity).background(Color.ground)
             .onAppear { store.checkSteps() }.onReceive(clock) { _ in store.checkSteps() }

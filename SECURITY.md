@@ -2,9 +2,9 @@
 
 Some antivirus scanners show a warning for the Silvex disk image. We looked into it, and we believe it is a false alarm. This page explains what sets it off, what we checked, and what we could not confirm.
 
-## Version 2.5.0
+## Version 3.0.0
 
-**Not scanned yet.** Its Engine has the same Wine files as 2.4.1 with their symbol tables left out, which only programmers need. That gives nearly every one a new checksum, so the results below do not cover this version. Expect similar warnings. The checksum of the disk image is in `SHA256SUMS.txt` on the releases page.
+**Not scanned yet.** Its Engine has the same Wine files as 2.4.1, without the symbol tables only programmers need and with new names for our own parts. That gives nearly every one a new checksum, so the results below do not cover this version. Expect similar warnings. The checksum of the disk image is in `SHA256SUMS.txt` on the releases page.
 
 The app is signed ad hoc. That lets macOS notice if a file in it was changed. It does not say who made it, and Apple has not checked it.
 
@@ -54,7 +54,7 @@ It is a small tool that comes with Wine. Its source is 137 lines, and all it doe
 
 Nothing in Silvex uses this tool, so version 2.4.1 leaves it out. It was not the only cause: Avira and WithSecure still warn about 2.4.1 (see above). We did not change any file to make it look different to scanners.
 
-Our own game loader (`winmac.exe`) got 0 of 66, and our Metal bridge (`winmac_metal.dll`) got 0 of 64. We did not scan every other file in the Engine by itself. In groups of files, a few other scanners showed a warning that they do not show for the disk image.
+Our own game loader got 0 of 66, and our Metal bridge got 0 of 64. We did not scan every other file in the Engine by itself. In groups of files, a few other scanners showed a warning that they do not show for the disk image.
 
 A low number is not proof that a file is safe, and a warning is not proof that it is harmful.
 

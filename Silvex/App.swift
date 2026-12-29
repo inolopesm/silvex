@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 import Combine
 
-@main @MainActor final class SilvexApp: NSObject, NSApplicationDelegate {
+@main @MainActor final class SilvexApp: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     var window: NSWindow!
     private var waitPanel: NSPanel?
     private var waitSubscription: AnyCancellable?
@@ -32,9 +32,6 @@ import Combine
         setupPanel = panel
         panel.orderFrontRegardless()
     }
-    @objc private func checkForUpdate() { store.checkForUpdate() }
-    @objc private func openHelp() { Links.open(Links.help) }
-    @objc private func openCoffee() { Links.open(Links.coffee) }
     @objc private func didMinimize(_ notification: Notification) {
         if store.installing { store.showSetupPanel = true }
     }
@@ -173,6 +170,18 @@ import Combine
                 if step == 5 { store.installing = true; store.busy = "Installing the engine…"; store.setupProgress = SetupProgress(packed:true); store.setupProgress.overall = 60 }
                 store.guide = step == 7 ? 2 : min(4,step)
             }
+            if args[2] == "search" { store.searching = true }
+            if args[2] == "activity" || args[2] == "play" {
+                let plays:[(Double,Double,Double,Double)] = [(0.1,42,10,40),(1.1,95,10,41),(2.2,30,11,42),(4.1,130,10,40),(5.1,55,12,44),(8.2,75,10,39),(9.1,20,11,41),(12.1,110,10,40)]
+                store.library.edit { game in
+                    for (ago,minutes,real,shown) in plays.reversed() {
+                        var log = PlayLog(); log.date = Date().addingTimeInterval(-ago*86400); log.seconds = minutes*60; log.rendered = real; log.shown = shown; log.set = "Steady 40"
+                        game.keep(log)
+                    }
+                }
+                store.cache = CacheSummary(files:18_240,bytes:3_900_000_000)
+            }
+            if let topic = GraphicsTopic.allCases.first(where:{ "\($0)" == ProcessInfo.processInfo.environment["SILVEX_TOPIC"] }) { store.topicShown = topic }
             if args[2] == "earlier" { store.earlier = Earlier.allCases }
         } else { store = Store() }
         let screen = NSHostingView(rootView:Dashboard(store:store))
@@ -205,7 +214,7 @@ import Combine
         languageSubscription = store.$language.dropFirst().receive(on:DispatchQueue.main).sink { [weak self] _ in self?.buildMenu() }
         NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
             guard let self, event.window == self.window, NSApp.modalWindow == nil,
-                  self.store.page == .play, self.store.guide == nil, !self.store.locked,
+                  self.store.page == .play, !self.store.searching, self.store.guide == nil, !self.store.locked,
                   event.modifierFlags.intersection([.command,.option,.control,.shift]).isEmpty,
                   let digit = Int(event.charactersIgnoringModifiers ?? ""), (0...self.store.picks.count).contains(digit),
                   self.store.game?.supportsTuning != false else { return event }
@@ -228,29 +237,52 @@ import Combine
         NSApp.activate(ignoringOtherApps:true)
         openWaitingFiles()
     }
+    /// Every command is in the menu bar as well, where macOS lists and searches it.
     private func buildMenu() {
         let menu = NSMenu()
-        let appMenu = NSMenu()
-        appMenu.addItem(withTitle:tr("About Silvex"),action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
-        appMenu.addItem(withTitle:tr("Check for Updates…"),action:#selector(checkForUpdate),keyEquivalent:"").target = self
-        appMenu.addItem(withTitle:tr("Get Help on Telegram…"),action:#selector(openHelp),keyEquivalent:"").target = self
-        appMenu.addItem(withTitle:tr("Buy Me a Coffee…"),action:#selector(openCoffee),keyEquivalent:"").target = self
-        appMenu.addItem(.separator())
-        appMenu.addItem(withTitle:tr("Hide Silvex"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        appMenu.addItem(withTitle:tr("Quit Silvex"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
-        menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = appMenu
-        let edit = NSMenu(title:tr("Edit"))
-        for (title,selector,key) in [("Cut","cut:","x"),("Copy","copy:","c"),("Paste","paste:","v"),("Select All","selectAll:","a")] {
-            edit.addItem(withTitle:tr(title),action:NSSelectorFromString(selector),keyEquivalent:key)
+        func add(_ title:String,_ items:[NSMenuItem]) {
+            let part = NSMenu(title:tr(title))
+            items.forEach(part.addItem)
+            menu.addItem(withTitle:tr(title),action:nil,keyEquivalent:"").submenu = part
         }
-        menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = edit
-        let file = NSMenu(title:tr("Window"))
-        file.addItem(withTitle:tr("Minimize"),action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
-        file.addItem(withTitle:tr("Zoom"),action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")
-        file.addItem(withTitle:tr("Enter Full Screen"),action:#selector(NSWindow.toggleFullScreen(_:)),keyEquivalent:"f").keyEquivalentModifierMask = [.command,.control]
-        file.addItem(withTitle:tr("Close"),action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
-        menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = file
+        func system(_ title:String,_ action:Selector,_ key:String = "",_ mask:NSEvent.ModifierFlags = .command) -> NSMenuItem {
+            let item = NSMenuItem(title:tr(title),action:action,keyEquivalent:key)
+            item.keyEquivalentModifierMask = mask
+            return item
+        }
+        func own(_ title:String,_ key:String = "",_ mask:NSEvent.ModifierFlags = .command,when:@escaping (Store) -> Bool = { _ in true },_ run:@escaping (Store) -> Void) -> NSMenuItem {
+            let item = system(title,#selector(runCommand(_:)),key,mask)
+            item.target = self
+            item.representedObject = Command(when:when,run:run)
+            return item
+        }
+        let line = NSMenuItem.separator
+        add("Silvex",[system("About Silvex",#selector(NSApplication.orderFrontStandardAboutPanel(_:))),own("Check for Updates…") { $0.show(.setup); $0.checkForUpdate() },line(),
+                      own("Settings…",",") { $0.show(.setup) },line(),
+                      system("Hide Silvex",#selector(NSApplication.hide(_:)),"h"),system("Quit Silvex",#selector(NSApplication.terminate(_:)),"q")])
+        add("Game",[own("Play","\r",when:{ !$0.locked }) { $0.launch() },own("Stop",".",when:{ $0.stoppable }) { $0.stop() },line(),
+                    own("Add a Game…","n",when:{ !$0.locked }) { $0.add() },own("Rename…",when:{ !$0.locked && $0.game != nil }) { $0.rename() },line(),
+                    own("Keep a Copy…",when:{ !$0.locked && $0.currentSave != nil }) { $0.show(.saves); $0.keepSave() },
+                    own("Add a Save…",when:{ !$0.locked && $0.modernEngine }) { $0.show(.saves); $0.pickSave() },
+                    own("Add a Mod…",when:{ !$0.locked && $0.modernEngine }) { $0.show(.mods); $0.pickMod() }])
+        add("Edit",[system("Cut",#selector(NSText.cut(_:)),"x"),system("Copy",#selector(NSText.copy(_:)),"c"),system("Paste",#selector(NSText.paste(_:)),"v"),system("Select All",#selector(NSText.selectAll(_:)),"a")])
+        add("View",[own("Search","k") { $0.searching.toggle() },line()] + Page.allCases.enumerated().map { i,page in own(page.rawValue,"\(i+1)") { $0.searching = false; $0.show(page) } }
+            + [line(),system("Enter Full Screen",#selector(NSWindow.toggleFullScreen(_:)),"f",[.command,.control])])
+        add("Window",[system("Minimize",#selector(NSWindow.performMiniaturize(_:)),"m"),system("Zoom",#selector(NSWindow.performZoom(_:))),system("Close",#selector(NSWindow.performClose(_:)),"w")])
+        add("Help",[own("Open Guide") { _ in Links.open(Links.guide) },own("Run Setup Again",when:{ !$0.locked }) { $0.openGuide() },line(),
+                    own("Get Help on Telegram…") { _ in Links.open(Links.help) },own("Buy Me a Coffee…") { _ in Links.open(Links.coffee) }])
         NSApp.mainMenu = menu
+    }
+    private final class Command { let when:(Store) -> Bool; let run:(Store) -> Void; init(when:@escaping (Store) -> Bool,run:@escaping (Store) -> Void) { self.when = when; self.run = run } }
+    @objc private func runCommand(_ item:NSMenuItem) {
+        guard let command = item.representedObject as? Command else { return }
+        window.makeKeyAndOrderFront(nil)
+        command.run(store)
+    }
+    /// The first setup has the window to itself, and so has an open dialog.
+    func validateMenuItem(_ item:NSMenuItem) -> Bool {
+        guard let command = item.representedObject as? Command else { return true }
+        return store.guide == nil && window.attachedSheet == nil && command.when(store)
     }
     // A .svx file, opened in Finder. When that starts Silvex, the file comes before there is anything to show it in.
     private var filesToOpen = [URL]()

@@ -42,12 +42,11 @@ struct SavesPage: View {
                     Button(tr("Send…")) { store.exportSave(copy) }
                     Button(tr("Remove")) { store.removeSave(copy) }.disabled(store.locked)
                 }.glassButton().fixedSize()
-            }.padding(.vertical,10).frame(minHeight:56)
-            Hairline().opacity(0.7)
-        }
+            }.padding(.vertical,10).frame(minHeight:58)
+        }.containerValue(\.isLine,true)
     }
     var body:some View {
-        PageView(title:"Saves",detail:"Keep your progress, send it to a friend, or play on from theirs.") {
+        PageView(title:"Saves",detail:"Keep your progress, send it to a friend, or play on from theirs.",sticker:.save) {
             Button(tr("Add a Save…")) { store.pickSave() }.glassButton(blue:true).disabled(store.locked || !store.modernEngine)
         } content: {
             if !store.modernEngine { Note("Save files need the engine that comes with Silvex. Install it in Setup.") } else {
@@ -61,7 +60,7 @@ struct SavesPage: View {
                         Text(tr:"Silvex also keeps a copy by itself after each game, the newest \(SaveFiles.automaticCopies).").font(.system(size:13)).foregroundStyle(Color.soft).multilineTextAlignment(.center)
                     }.frame(maxWidth:.infinity,minHeight:150).padding(16).background(Color.paper.opacity(over ? 0.10:0.04),in:shape)
                         .overlay { shape.strokeBorder(over ? Color.accentBlue:Color.paper.opacity(0.18),style:StrokeStyle(lineWidth:1.5,dash:[7,6])) }.padding(.top,8)
-                } else { VStack(spacing:0) { ForEach(store.saveCopies) { row($0) } } }
+                } else { ForEach(store.saveCopies) { row($0) } }
                 if !store.saveNote.isEmpty { Text(tr:store.saveNote).font(.system(size:13,weight:.medium)).padding(.top,14) }
                 Heading("Good to know","info.circle.fill")
                 Note("A .svx file opens in Silvex only. It holds the saves of the game, and nothing about you, your Mac or the game's own files.")

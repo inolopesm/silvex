@@ -4,11 +4,15 @@ import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// The parts of the Graphics page.
+enum GraphicsTopic: String, CaseIterable { case overview = "Overview", picture = "Picture", light = "Light and world", motion = "Motion", more = "While you play" }
+
 enum Page: String, CaseIterable {
-    case play = "Play", graphics = "Graphics", controls = "Controls", mods = "Mods", saves = "Saves", shaders = "Shaders", setup = "Setup"
+    case play = "Play", activity = "Activity", graphics = "Graphics", controls = "Controls", mods = "Mods", saves = "Saves", shaders = "Shaders", setup = "Setup"
     var icon: String {
         switch self {
         case .play: return "play.fill"
+        case .activity: return "chart.bar.fill"
         case .graphics: return "display"
         case .controls: return "gamecontroller.fill"
         case .mods: return "puzzlepiece.extension.fill"
@@ -46,7 +50,7 @@ enum Report {
     /// What the engine tells about itself while all is well: memory, frames shown, settings in use. It was shown as the reason
     /// a game had stopped when it happened to come last, and explained nothing.
     static func isNews(_ line: String) -> Bool {
-        has(line,#"^(winmac_metal|engine_metal|silvex_metal|metal_archive|msync)\b"#) && !isError(line)
+        has(line,#"^(\#(EngineName.file)_metal|\#(EngineName.fileBefore)_metal|engine_metal|metal_archive|msync)\b"#) && !isError(line)
     }
     /// The last line is what the script says itself. During setup an earlier error often says what caused it.
     static func reason(_ last: String, lines: [String], setup: Bool, code: Int32) -> String {
@@ -142,6 +146,7 @@ enum Session {
         didSet {
             guard persistent else { return }
             do { try library.save() } catch { problem = error.localizedDescription }
+            if tracking, library.options.live != oldValue.options.live { writeLive() }
             // The three settings that also change while the game runs.
             if tracking, library.graphics.live != oldValue.graphics.live {
                 writeLive()
@@ -150,6 +155,11 @@ enum Session {
         }
     }
     @Published var page = Page.play
+    @Published var topicShown = GraphicsTopic.overview
+    /// The search over the window, ⌘K.
+    @Published var searching = false
+    /// The log in place of the ready check, on the Play page.
+    @Published var logOpen = false
     // The step of the first setup, 0 to 4. Nil when it is closed.
     @Published var guide: Int?
     // What an earlier install left, while Silvex asks about it.
@@ -737,8 +747,10 @@ enum Session {
             library = try Library.openForUpgrade()
             recovery = game?.pendingProfile != nil
             if recovery { status = "Session interrupted · Check Graphics" }
+            Installer.look()
             if library.engine.isEmpty && Installer.ready { library.engine = Installer.root.path }
             persistent = true
+            followEngine()
             useIncluded()
             let step = UserDefaults.standard.object(forKey:"GuideStep") as? Int
             if Self.wantsGuide(library,seen:UserDefaults.standard.bool(forKey:"GuideSeen"),step:step) { guide = max(0,min(4,step ?? 0)) }
@@ -768,7 +780,7 @@ enum Session {
     var engineStepsLeft: Bool { absent?.isEmpty != true }
     func openGuide() { guard !locked else { return }; page = .play; showGuide(0) }
     func showGuide(_ step: Int) {
-        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration:0.28)) { guide = max(0,min(4,step)) }
+        guide = max(0,min(4,step))
         if !isPreview { UserDefaults.standard.set(guide,forKey:"GuideStep") }
         checkSteps()
     }
@@ -781,7 +793,7 @@ enum Session {
         library.games.removeAll { $0.id == old.id }
     }
     func closeGuide(play: Bool = false) {
-        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration:0.28)) { guide = nil }
+        guide = nil
         if !isPreview {
             UserDefaults.standard.set(true,forKey:"GuideSeen")
             UserDefaults.standard.removeObject(forKey:"GuideStep")
@@ -862,6 +874,8 @@ enum Session {
             }
         }
     }
+    /// A game that starts shows its log, from wherever it was started. The log stays when the game ends, to be copied.
+    func followLog() { searching = false; page = .play; logOpen = true }
     func beginTracking() {
         let id = UUID()
         sessionID = id
@@ -933,6 +947,10 @@ enum Session {
         if shaders.settled { waiting = false }
         else if measuring && benchmark.length == .quick { benchmark.reset() }
     }
+    func clearHistory() {
+        guard !locked, confirm("Clear the activity?","The list of sessions goes away. Your saves and settings stay.",button:"Clear") else { return }
+        library.edit { $0.history = []; $0.playTime = nil; $0.lastPlay = nil }
+    }
     func endTracking() {
         steady = nil
         pacing = nil
@@ -944,8 +962,9 @@ enum Session {
         tracking = false
         measuring = false
         testedGraphics = nil
-        if let played {
-            library.edit { $0.lastPlay = played; $0.playTime = ($0.playTime ?? 0) + played.seconds }
+        if var played {
+            played.set = (game?.pendingProfile ?? library.graphics).title
+            library.edit { $0.keep(played) }
         }
         played = nil
         shaders = ShaderQueue()
@@ -969,7 +988,7 @@ enum Session {
     /// Never into a linked game's session: that one follows its own settings.
     private func writeLive() {
         guard persistent, !isPreview, game?.linked != true else { return }
-        try? Data(((pacing?.file ?? "") + library.graphics.live).utf8).write(to:Library.live,options:.atomic)
+        try? Data(((pacing?.file ?? "") + library.graphics.live + library.options.live).utf8).write(to:Library.live,options:.atomic)
     }
     private func startSteady() {
         guard persistent, !isPreview else { return }
@@ -1114,6 +1133,14 @@ enum Session {
         guard persistent, packed, !library.engine.isEmpty, Self.isOwn(library.engine) else { return }
         library.oldEngine = library.engine
         library.engine = Installer.ready ? Installer.root.path : ""
+    }
+    /// An update gives the engine's folder its new name. This finds it again, also after an update that was cut short.
+    func followEngine() {
+        Installer.look()
+        let was = Installer.named.standardizedFileURL.path
+        guard !library.engine.isEmpty, URL(fileURLWithPath:library.engine).standardizedFileURL.path == was,
+              !FileManager.default.fileExists(atPath:was), FileManager.default.fileExists(atPath:Installer.renamed.path) else { return }
+        library.engine = Installer.renamed.path
     }
     func useEngine(_ root: URL) {
         library.engine = root.path
@@ -1279,7 +1306,7 @@ enum Session {
                 recovery = false
                 if backupGame == nil { library.beginProfile(); beginTracking() }
             }
-            if !check { logPlay(); startSteady(); mods.beginGame(); SaveFiles.repair(Library.saves) }
+            if !check { followLog(); logPlay(); startSteady(); mods.beginGame(); SaveFiles.repair(Library.saves) }
             let began = Date()
             let withMods = !check && activeMods != nil
             busy = check ? "Checking setup…" : "Engine running"

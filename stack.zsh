@@ -1,12 +1,46 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# What the patched WinMac source must look like. Read by the launcher and by install.zsh.
+# Read by the launcher, engine.zsh and install.zsh.
+
+# The engine's settings start with SVX_, its programs and folder have Silvex's own name. Engines from before 1.3-33 had
+# another, spelled only here and in Core.swift: they are recognised, played as they are, and renamed by an update.
+own_name=silvex
+own_folder=Silvex
+old_name=winmac
+old_folder=WinMac
+# names_of <engine>: sets file_name to the name its programs have.
+file_name=$own_name
+names_of() {
+  file_name=$own_name
+  [[ ! -e "$1/target/metal/x86_64-unix/${own_name}_metal.so" ]] || return 0
+  if [[ -e "$1/target/metal/x86_64-unix/${old_name}_metal.so" || -e "$1/target/metal/x86_64-windows/${old_name}_metal.dll" ||
+        -e "$1/.$old_name-root" || -d "$1/crates/$old_name-gpu" ]]; then file_name=$old_name; fi
+}
+# Settings somebody made under the earlier names count as well.
+take_names() {
+  local name
+  for name in ${(k)parameters[(I)${(U)old_name}_*]}; do
+    typeset -gx "SVX_${name#*_}=${(P)name}"
+    unset "$name"
+  done
+}
+# An engine with the earlier name gets every setting that is exported now, and none that is not. Others read SVX_ themselves.
+hand_over() {
+  local name
+  [[ "$file_name" == "$old_name" ]] || return 0
+  for name in ${(k)parameters[(I)${(U)old_name}_*]}; do unset "$name"; done
+  for name in ${(k)parameters[(I)SVX_*]}; do
+    if [[ "${(Pt)name}" == *export* ]]; then typeset -gx "${(U)old_name}_${name#SVX_}=${(P)name}"; fi
+  done
+}
+
+# What the patched source of the first engine must look like.
 # Needs $here (this folder). Every file a patch touches is compared, by content, and nothing is changed.
 stack_base=c5e5aa9f6ff596ead3bf9637c83151fe4a88ffa1
 stack_order=(wasd shader-progress studio metal-cache performance audio smooth)
 stack_files=(
-  crates/winmac-game/src/hooks.rs crates/winmac-gpu/src/lib.rs crates/winmac-gpu/src/metal/bridge.rs
-  crates/winmac-gpu/src/overlay.rs crates/winmac-hle/src/modules/apu.rs crates/winmac-hle/src/modules/dsp/convolve.rs
-  crates/winmac-hle/src/modules/gameinput.rs crates/winmac-hle/src/modules/lifecycle.rs tools/macos/metal-bridge.sh
+  crates/$old_name-game/src/hooks.rs crates/$old_name-gpu/src/lib.rs crates/$old_name-gpu/src/metal/bridge.rs
+  crates/$old_name-gpu/src/overlay.rs crates/$old_name-hle/src/modules/apu.rs crates/$old_name-hle/src/modules/dsp/convolve.rs
+  crates/$old_name-hle/src/modules/gameinput.rs crates/$old_name-hle/src/modules/lifecycle.rs tools/macos/metal-bridge.sh
   tools/macos/patches/coreaudio-output-cushion.patch tools/macos/patches/ntdll-timed-wait-yield.patch
 )
 # The source Silvex 1.0 to 1.2 left behind after each patch, oldest first. Setup updates these in place.

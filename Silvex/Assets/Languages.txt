@@ -112,6 +112,16 @@ Ajouter un jeu
 게임 추가
 Añadir un juego
 
+Chip
+芯片
+Чип
+الشريحة
+Puce
+चिप
+チップ
+칩
+Chip
+
 Memory
 内存
 Память
@@ -1512,15 +1522,35 @@ Afficher la fréquence d’images
 프레임 속도 표시
 Mostrar los FPS
 
-Frames on screen, CPU and GPU, in the right corner of the game
-在游戏右上角显示屏幕帧数、CPU 和 GPU
-Кадры на экране, CPU и GPU в правом углу игры
-الإطارات على الشاشة وCPU وGPU في الزاوية اليمنى من اللعبة
-Images à l’écran, CPU et GPU, dans le coin droit du jeu
-गेम के दाएँ कोने में स्क्रीन के फ़्रेम, CPU और GPU
-画面の FPS、CPU、GPU をゲームの右隅に表示
-화면 프레임, CPU, GPU를 게임 오른쪽 구석에 표시
-Fotogramas en pantalla, CPU y GPU, en la esquina derecha del juego
+Frames on screen, CPU and GPU, in the left corner of the game
+在游戏左上角显示屏幕帧数、CPU 和 GPU
+Кадры на экране, CPU и GPU в левом углу игры
+الإطارات على الشاشة وCPU وGPU في الزاوية اليسرى من اللعبة
+Images à l’écran, CPU et GPU, dans le coin gauche du jeu
+गेम के बाएँ कोने में स्क्रीन के फ़्रेम, CPU और GPU
+画面の FPS、CPU、GPU をゲームの左隅に表示
+화면 프레임, CPU, GPU를 게임 왼쪽 구석에 표시
+Fotogramas en pantalla, CPU y GPU, en la esquina izquierda del juego
+
+Fade the overlay
+淡化叠加信息
+Приглушить надписи
+تخفيت المعلومات المعروضة
+Estomper l’affichage
+ओवरले को धुँधला करें
+オーバーレイを薄くする
+오버레이 흐리게
+Atenuar la superposición
+
+The Silvex name and frame rate stay, but very faint. Works while you play
+Silvex 名称和帧率仍会显示，但非常淡。游戏中也可切换
+Имя Silvex и частота кадров остаются, но очень бледные. Работает во время игры
+يبقى اسم Silvex ومعدل الإطارات لكن بشكل خافت جدًا. يعمل أثناء اللعب
+Le nom Silvex et la fréquence d’images restent, mais très pâles. Fonctionne pendant le jeu
+Silvex का नाम और फ़्रेम रेट रहते हैं, पर बहुत हल्के। खेलते समय भी काम करता है
+Silvex の名前とフレームレートは残りますが、とても薄くなります。プレイ中も切り替えられます
+Silvex 이름과 프레임 속도는 남지만 아주 흐려집니다. 플레이 중에도 바꿀 수 있습니다
+El nombre Silvex y los FPS siguen ahí, pero muy tenues. Funciona mientras juegas
 
 Ask about open apps
 询问已打开的应用
@@ -8121,3 +8151,853 @@ Le dossier du jeu est incomplet : {1} de ses fichiers manquent ou sont endommag�
 ゲームフォルダが不完全です。{1} 個のファイルが見つからないか壊れています。お持ちの正規版からゲーム全体をもう一度コピーまたはインストールしてください。
 게임 폴더가 완전하지 않습니다. 파일 {1}개가 없거나 손상되었습니다. 가지고 있는 정품에서 게임 전체를 다시 복사하거나 설치하세요.
 La carpeta del juego está incompleta: faltan o están dañados {1} de sus archivos. Copia o instala de nuevo el juego completo desde tu original.
+
+Activity
+活动
+Активность
+النشاط
+Activité
+गतिविधि
+アクティビティ
+활동
+Actividad
+
+History
+历史
+История
+السجل
+Historique
+इतिहास
+履歴
+기록
+Historial
+
+Search
+搜索
+Поиск
+بحث
+Rechercher
+खोजें
+検索
+검색
+Buscar
+
+Search settings and actions
+搜索设置和操作
+Поиск настроек и действий
+ابحث في الإعدادات والأوامر
+Rechercher un réglage ou une action
+सेटिंग और कार्य खोजें
+設定と操作を検索
+설정과 동작 검색
+Buscar ajustes y acciones
+
+Game
+游戏
+Игра
+اللعبة
+Jeu
+गेम
+ゲーム
+게임
+Juego
+
+View
+显示
+Вид
+عرض
+Présentation
+देखें
+表示
+보기
+Visualización
+
+Page
+页面
+Раздел
+صفحة
+Page
+पेज
+ページ
+페이지
+Página
+
+Graphics set
+画面方案
+Набор графики
+مجموعة رسومات
+Profil graphique
+ग्राफ़िक्स सेट
+グラフィックのセット
+그래픽 세트
+Conjunto gráfico
+
+Settings…
+设置…
+Настройки…
+الإعدادات…
+Réglages…
+सेटिंग…
+設定…
+설정…
+Ajustes…
+
+Ready check
+就绪检查
+Проверка готовности
+فحص الجاهزية
+Tout est prêt ?
+तैयारी की जाँच
+準備の確認
+준비 확인
+Comprobación
+
+Overview
+概览
+Обзор
+نظرة عامة
+Aperçu
+सारांश
+概要
+개요
+Resumen
+
+Light and world
+光照与世界
+Свет и мир
+الضوء والعالم
+Lumière et monde
+रोशनी और दुनिया
+光とワールド
+빛과 월드
+Luz y mundo
+
+Recommended
+推荐
+Рекомендуется
+موصى به
+Recommandé
+सुझाया गया
+おすすめ
+추천
+Recomendado
+
+Silvex picks what suits this Mac
+Silvex 选择适合这台 Mac 的设置
+Silvex подбирает то, что подходит этому Mac
+يختار Silvex ما يناسب جهاز Mac هذا
+Silvex choisit ce qui convient à ce Mac
+Silvex इस Mac के लिए सही सेटिंग चुनता है
+この Mac に合う設定を Silvex が選びます
+Silvex가 이 Mac에 맞는 설정을 고릅니다
+Silvex elige lo adecuado para este Mac
+
+No made frames, for the quickest response
+不生成帧，响应最快
+Без созданных кадров, самый быстрый отклик
+بلا إطارات مولّدة، لأسرع استجابة
+Aucune image créée, pour la réponse la plus rapide
+बिना बनाए गए फ़्रेम, सबसे तेज़ प्रतिक्रिया
+生成フレームなしで反応が最も速い設定です
+생성 프레임이 없어 반응이 가장 빠릅니다
+Sin fotogramas creados, la respuesta más rápida
+
+The smoothest choice, and the coolest
+最流畅，也最凉爽
+Самый плавный и самый прохладный вариант
+الخيار الأكثر سلاسة وبرودة
+Le choix le plus fluide et le moins chaud
+सबसे स्मूद और सबसे ठंडा विकल्प
+最もなめらかで、発熱も少ない設定です
+가장 부드럽고 발열도 적습니다
+La opción más fluida y la más fresca
+
+A sharper picture. Runs hotter
+画面更清晰，但更热
+Картинка чётче, но нагрев сильнее
+صورة أوضح مع حرارة أعلى
+Une image plus nette, mais plus de chaleur
+ज़्यादा साफ़ तस्वीर, पर ज़्यादा गर्मी
+よりくっきりした画面ですが、熱くなります
+화면이 더 선명하지만 더 뜨거워집니다
+Una imagen más nítida, pero con más calor
+
+The largest picture, for a Mac with a fan
+最大的画面，适合带风扇的 Mac
+Самая большая картинка, для Mac с вентилятором
+أكبر صورة، لجهاز Mac مزود بمروحة
+La plus grande image, pour un Mac avec ventilateur
+सबसे बड़ी तस्वीर, पंखे वाले Mac के लिए
+最も大きな画面。ファンのある Mac 向けです
+가장 큰 화면. 팬이 있는 Mac에 맞습니다
+La imagen más grande, para un Mac con ventilador
+
+For a Mac that runs out of memory
+适合内存不足的 Mac
+Для Mac, которому не хватает памяти
+لجهاز Mac تنفد ذاكرته
+Pour un Mac qui manque de mémoire
+ऐसे Mac के लिए जिसकी मेमोरी कम पड़ती है
+メモリが足りなくなる Mac 向けです
+메모리가 부족한 Mac에 맞습니다
+Para un Mac que se queda sin memoria
+
+Even motion on a Mac without a fan
+在无风扇的 Mac 上保持动作平稳
+Ровное движение на Mac без вентилятора
+حركة منتظمة على جهاز Mac بلا مروحة
+Un mouvement régulier sur un Mac sans ventilateur
+बिना पंखे वाले Mac पर एक समान गति
+ファンのない Mac でも動きが安定します
+팬이 없는 Mac에서도 움직임이 고릅니다
+Movimiento uniforme en un Mac sin ventilador
+
+Disk space
+磁盘空间
+Место на диске
+مساحة القرص
+Espace disque
+डिस्क की जगह
+ディスクの空き
+디스크 공간
+Espacio en disco
+
+Found on this Mac
+已在这台 Mac 上找到
+Найдена на этом Mac
+موجودة على جهاز Mac هذا
+Trouvé sur ce Mac
+इस Mac पर मिला
+この Mac にあります
+이 Mac에 있습니다
+Está en este Mac
+
+The game was moved or deleted
+游戏已被移动或删除
+Игра перемещена или удалена
+نُقلت اللعبة أو حُذفت
+Le jeu a été déplacé ou supprimé
+गेम हटाया या मिटाया गया
+ゲームが移動または削除されました
+게임이 옮겨졌거나 삭제되었습니다
+El juego se movió o se borró
+
+Not installed yet
+尚未安装
+Ещё не установлен
+غير مثبّت بعد
+Pas encore installé
+अभी इंस्टॉल नहीं है
+まだインストールされていません
+아직 설치되지 않았습니다
+Aún no está instalado
+
+A newer one is ready
+有新版本可用
+Готова более новая версия
+يتوفر إصدار أحدث
+Une version plus récente est prête
+नया संस्करण तैयार है
+新しいものがあります
+새 버전이 있습니다
+Hay uno más nuevo
+
+Enough free
+空闲充足
+Свободно достаточно
+يوجد ما يكفي
+Assez de place libre
+काफ़ी खाली है
+十分に空いています
+충분히 남아 있습니다
+Hay suficiente libre
+
+Low. Close apps you do not need
+不足。请关闭不用的 App
+Мало. Закройте лишние приложения
+منخفضة. أغلق التطبيقات غير اللازمة
+Faible. Fermez les apps inutiles
+कम है। बिना काम के ऐप बंद करें
+不足ぎみです。使わないアプリを閉じてください
+부족합니다. 쓰지 않는 앱을 닫으세요
+Poca. Cierra las apps que no uses
+
+Free Up…
+清理…
+Освободить…
+تحرير…
+Libérer…
+खाली करें…
+空ける…
+비우기…
+Liberar…
+
+Kept by Silvex
+由 Silvex 保管
+Хранит Silvex
+يحفظها Silvex
+Gardées par Silvex
+Silvex इन्हें रखता है
+Silvex が保管しています
+Silvex가 보관합니다
+Silvex las guarda
+
+None yet
+暂无
+Пока нет
+لا يوجد بعد
+Aucune pour l’instant
+अभी कोई नहीं
+まだありません
+아직 없습니다
+Aún no hay
+
+Add a game you own
+添加你拥有的游戏
+Добавьте свою игру
+أضف لعبة تملكها
+Ajoutez un jeu qui vous appartient
+अपना गेम जोड़ें
+お持ちのゲームを追加してください
+가지고 있는 게임을 추가하세요
+Añade un juego que tengas
+
+Last 14 days
+最近 14 天
+Последние 14 дней
+آخر 14 يومًا
+14 derniers jours
+पिछले 14 दिन
+過去 14 日間
+지난 14일
+Últimos 14 días
+
+Not played
+未游玩
+Не играли
+لم تلعب
+Pas joué
+नहीं खेला
+プレイなし
+플레이 안 함
+Sin jugar
+
+{1} rendered
+{1} 渲染
+{1} отрисовано
+{1} مرسومة
+{1} rendues
+{1} रेंडर
+{1} 描画
+{1} 렌더링
+{1} renderizados
+
+When you played and how it ran. It stays on this Mac.
+你何时玩过、运行得如何。仅保存在这台 Mac 上。
+Когда вы играли и как шла игра. Всё остаётся на этом Mac.
+متى لعبت وكيف كان الأداء. يبقى ذلك على جهاز Mac هذا.
+Quand vous avez joué et avec quel résultat. Tout reste sur ce Mac.
+आपने कब खेला और गेम कैसा चला। यह इसी Mac पर रहता है।
+いつプレイし、どう動いたか。この Mac の中だけに残ります。
+언제 플레이했고 어떻게 돌아갔는지 보여 줍니다. 이 Mac에만 남습니다.
+Cuándo jugaste y cómo fue. Se queda en este Mac.
+
+Clear…
+清除…
+Очистить…
+مسح…
+Effacer…
+मिटाएँ…
+消去…
+지우기…
+Borrar…
+
+Clear the activity?
+要清除活动记录吗？
+Очистить активность?
+هل تريد مسح النشاط؟
+Effacer l’activité ?
+गतिविधि मिटाएँ?
+アクティビティを消去しますか？
+활동을 지울까요?
+¿Borrar la actividad?
+
+The list of sessions goes away. Your saves and settings stay.
+游玩记录会被清除，存档和设置会保留。
+Список сеансов исчезнет. Сохранения и настройки останутся.
+ستختفي قائمة الجلسات. تبقى ملفات الحفظ والإعدادات.
+La liste des parties disparaît. Vos sauvegardes et réglages restent.
+सत्रों की सूची हट जाएगी। आपके सेव और सेटिंग बने रहेंगे।
+プレイの一覧が消えます。セーブと設定は残ります。
+플레이 목록이 사라집니다. 저장 파일과 설정은 남습니다.
+La lista de sesiones desaparece. Tus partidas guardadas y ajustes se quedan.
+
+Nothing here yet
+这里还没有内容
+Пока пусто
+لا شيء هنا بعد
+Rien pour l’instant
+अभी यहाँ कुछ नहीं है
+まだ何もありません
+아직 아무것도 없습니다
+Aún no hay nada
+
+Play once, and your time and frame rate show up here.
+玩一次后，这里会显示时长和帧率。
+Сыграйте один раз, и здесь появятся время и частота кадров.
+العب مرة واحدة، وسيظهر وقتك ومعدل الإطارات هنا.
+Jouez une fois : votre temps et la fréquence d’images s’affichent ici.
+एक बार खेलें, फिर आपका समय और फ़्रेम रेट यहाँ दिखेगा।
+一度プレイすると、時間とフレームレートがここに出ます。
+한 번 플레이하면 시간과 프레임 속도가 여기에 나옵니다.
+Juega una vez y aquí verás tu tiempo y los fotogramas por segundo.
+
+played in all
+总时长
+всего сыграно
+إجمالي اللعب
+de jeu au total
+कुल खेला
+合計プレイ時間
+총 플레이 시간
+jugado en total
+
+sessions
+次游玩
+сеансов
+جلسات
+parties
+सत्र
+回プレイ
+번 플레이
+sesiones
+
+average FPS on screen
+平均屏幕 FPS
+средний FPS на экране
+متوسط FPS على الشاشة
+FPS moyens à l’écran
+स्क्रीन पर औसत FPS
+画面の平均 FPS
+화면 평균 FPS
+FPS medios en pantalla
+
+average rendered FPS
+平均渲染 FPS
+средний FPS игры
+متوسط FPS المرسومة
+FPS moyens rendus
+औसत रेंडर FPS
+描画の平均 FPS
+렌더링 평균 FPS
+FPS medios renderizados
+
+Sessions
+游玩记录
+Сеансы
+الجلسات
+Parties
+सत्र
+プレイの記録
+플레이 기록
+Sesiones
+
+The frame rates are the average of a whole session. For an exact number, use the benchmark in Graphics.
+帧率是整次游玩的平均值。需要精确数值时，请使用“画面”中的性能测试。
+Частота кадров усреднена за весь сеанс. Для точного числа есть тест в разделе «Графика».
+معدلات الإطارات هي متوسط الجلسة كلها. لرقم دقيق، استخدم اختبار الأداء في الرسومات.
+Les fréquences sont la moyenne de toute la partie. Pour un chiffre exact, utilisez le test dans Graphismes.
+फ़्रेम रेट पूरे सत्र का औसत है। सटीक संख्या के लिए ग्राफ़िक्स में बेंचमार्क चलाएँ।
+フレームレートはプレイ全体の平均です。正確な数値は「グラフィック」のベンチマークで測れます。
+프레임 속도는 플레이 전체의 평균입니다. 정확한 수치는 그래픽의 벤치마크로 확인하세요.
+Los fotogramas son la media de toda la sesión. Para un número exacto, usa la prueba de Gráficos.
+
+Nothing found. Try another word.
+未找到。请换个词试试。
+Ничего не найдено. Попробуйте другое слово.
+لا نتائج. جرّب كلمة أخرى.
+Aucun résultat. Essayez un autre mot.
+कुछ नहीं मिला। दूसरा शब्द आज़माएँ।
+見つかりません。別の言葉でお試しください。
+찾지 못했습니다. 다른 말로 찾아보세요.
+No hay resultados. Prueba con otra palabra.
+
+Choose
+选择
+Выбрать
+اختيار
+Choisir
+चुनें
+選択
+선택
+Elegir
+
+Open
+打开
+Открыть
+فتح
+Ouvrir
+खोलें
+開く
+열기
+Abrir
+
+Installed
+已安装
+Установлен
+مثبّت
+Installé
+इंस्टॉल है
+インストール済み
+설치됨
+Instalado
+
+Keyboard layout
+键盘布局
+Раскладка клавиатуры
+تخطيط لوحة المفاتيح
+Disposition du clavier
+कीबोर्ड लेआउट
+キーボード配列
+키보드 배열
+Distribución del teclado
+
+Automatic follows your Mac. The keys keep their place.
+“自动”跟随你的 Mac。按键位置不变。
+«Авто» — как на вашем Mac. Клавиши остаются на своих местах.
+«تلقائي» يتبع جهاز Mac. تبقى المفاتيح في مكانها.
+Automatique suit votre Mac. Les touches gardent leur place.
+ऑटोमैटिक आपके Mac के अनुसार चलता है। कीज़ अपनी जगह पर रहती हैं।
+「自動」はMacの設定に従います。キーの位置は変わりません。
+자동은 Mac 설정을 따릅니다. 키 위치는 그대로입니다.
+Automático sigue tu Mac. Las teclas mantienen su sitio.
+
+Custom
+自定义
+Свои
+مخصص
+Perso
+अपनी
+カスタム
+사용자 지정
+Propias
+
+Your own keys
+你自己的按键
+Ваши клавиши
+مفاتيحك الخاصة
+Vos propres touches
+आपकी अपनी कीज़
+自分のキー
+나만의 키
+Tus propias teclas
+
+Set the key for any action. Changes from the game show here too.
+为任意动作设置按键。游戏中的更改也会显示在这里。
+Задайте клавишу для любого действия. Изменения из игры видны и здесь.
+حدّد مفتاحًا لأي إجراء. تظهر تغييرات اللعبة هنا أيضًا.
+Choisissez la touche de chaque action. Les changements faits dans le jeu apparaissent aussi ici.
+किसी भी काम की की चुनें। गेम में किए बदलाव यहाँ भी दिखते हैं।
+どの操作にも好きなキーを設定できます。ゲーム内の変更もここに表示されます。
+모든 동작에 원하는 키를 정하세요. 게임에서 바꾼 키도 여기에 보입니다.
+Elige la tecla de cada acción. Los cambios del juego también se ven aquí.
+
+Change Keys…
+更改按键…
+Изменить клавиши…
+تغيير المفاتيح…
+Changer les touches…
+कीज़ बदलें…
+キーを変更…
+키 바꾸기…
+Cambiar teclas…
+
+Press a key
+请按键
+Нажмите клавишу
+اضغط مفتاحًا
+Appuyez sur une touche
+कोई की दबाएँ
+キーを押してください
+키를 누르세요
+Pulsa una tecla
+
+Click an action, then press the key you want. If another action has that key, the two swap.
+点击一个动作，再按你想用的键。如果该键已被占用，两者会互换。
+Щёлкните действие и нажмите нужную клавишу. Если она занята, клавиши поменяются местами.
+انقر إجراءً ثم اضغط المفتاح الذي تريده. إذا كان المفتاح مستخدمًا، يتبادل الاثنان.
+Cliquez sur une action, puis appuyez sur la touche voulue. Si elle est déjà prise, les deux s’échangent.
+किसी काम पर क्लिक करें, फिर मनचाही की दबाएँ। अगर वह की पहले से लगी है, तो दोनों बदल जाती हैं।
+操作をクリックして、使いたいキーを押します。使用中のキーなら、2つが入れ替わります。
+동작을 클릭한 다음 원하는 키를 누르세요. 이미 쓰는 키라면 서로 바뀝니다.
+Haz clic en una acción y pulsa la tecla que quieras. Si ya está en uso, las dos se intercambian.
+
+The game cannot use this key. Try another one.
+游戏无法使用此键。请换一个。
+Игра не может использовать эту клавишу. Выберите другую.
+لا يمكن للعبة استخدام هذا المفتاح. جرّب غيره.
+Le jeu ne peut pas utiliser cette touche. Essayez-en une autre.
+गेम यह की इस्तेमाल नहीं कर सकता। दूसरी आज़माएँ।
+このキーはゲームで使えません。別のキーをお試しください。
+게임에서 쓸 수 없는 키입니다. 다른 키를 눌러 보세요.
+El juego no puede usar esta tecla. Prueba con otra.
+
+Reset All Keys
+重置所有按键
+Сбросить все клавиши
+إعادة ضبط كل المفاتيح
+Réinitialiser les touches
+सभी कीज़ रीसेट करें
+すべてのキーをリセット
+모든 키 재설정
+Restablecer teclas
+
+Your keys could not be saved. {1}
+无法保存你的按键。{1}
+Не удалось сохранить клавиши. {1}
+تعذّر حفظ مفاتيحك. {1}
+Vos touches n’ont pas pu être enregistrées. {1}
+आपकी कीज़ सहेजी नहीं जा सकीं। {1}
+キーを保存できませんでした。{1}
+키를 저장하지 못했습니다. {1}
+No se pudieron guardar tus teclas. {1}
+
+On foot and driving
+步行和驾驶
+Пешком и за рулём
+سيرًا وأثناء القيادة
+À pied et en voiture
+पैदल और गाड़ी में
+徒歩と運転中
+도보와 운전
+A pie y al volante
+
+Forward, gas
+前进、油门
+Вперёд, газ
+للأمام، الوقود
+Avancer, accélérer
+आगे, गैस
+前進、アクセル
+앞으로, 가속
+Adelante, acelerar
+
+Back, brake
+后退、刹车
+Назад, тормоз
+للخلف، الفرامل
+Reculer, freiner
+पीछे, ब्रेक
+後退、ブレーキ
+뒤로, 브레이크
+Atrás, frenar
+
+Left
+左
+Влево
+يسار
+Gauche
+बाएँ
+左
+왼쪽
+Izquierda
+
+Right
+右
+Вправо
+يمين
+Droite
+दाएँ
+右
+오른쪽
+Derecha
+
+Look behind
+向后看
+Посмотреть назад
+النظر للخلف
+Regarder derrière
+पीछे देखें
+後ろを見る
+뒤 보기
+Mirar atrás
+
+Map
+地图
+Карта
+الخريطة
+Carte
+नक्शा
+マップ
+지도
+Mapa
+
+Sprint
+冲刺
+Бег
+ركض سريع
+Sprinter
+दौड़ें
+ダッシュ
+전력 질주
+Correr
+
+Jump
+跳跃
+Прыжок
+قفز
+Sauter
+कूदें
+ジャンプ
+점프
+Saltar
+
+Crouch, reload
+蹲下、装弹
+Присесть, перезарядка
+انحناء، تلقيم
+S’accroupir, recharger
+झुकें, रीलोड
+しゃがむ、リロード
+웅크리기, 재장전
+Agacharse, recargar
+
+Melee, climb
+近战、攀爬
+Удар, лезть
+قتال قريب، تسلق
+Frapper, grimper
+हाथापाई, चढ़ें
+近接攻撃、登る
+근접 공격, 오르기
+Golpear, trepar
+
+Cover
+掩护
+Укрытие
+احتماء
+Se couvrir
+आड़
+カバー
+엄폐
+Cubrirse
+
+Walk
+行走
+Шаг
+مشي
+Marcher
+चलें
+歩く
+걷기
+Caminar
+
+Aim
+瞄准
+Прицел
+تصويب
+Viser
+निशाना
+照準
+조준
+Apuntar
+
+Fire
+射击
+Огонь
+إطلاق النار
+Tirer
+फ़ायर
+発射
+발사
+Disparar
+
+Horn
+喇叭
+Гудок
+البوق
+Klaxon
+हॉर्न
+クラクション
+경적
+Claxon
+
+Radio
+电台
+Радио
+الراديو
+Radio
+रेडियो
+ラジオ
+라디오
+Radio
+
+Headlights
+车灯
+Фары
+المصابيح الأمامية
+Phares
+हेडलाइट
+ヘッドライト
+전조등
+Faros
+
+Phone, up
+手机、向上
+Телефон, вверх
+الهاتف، للأعلى
+Téléphone, haut
+फ़ोन, ऊपर
+電話、上
+휴대폰, 위
+Teléfono, arriba
+
+Down
+下
+Вниз
+أسفل
+Bas
+नीचे
+下
+아래
+Abajo
+
+Left click
+左键
+Левая кнопка
+نقرة يسار
+Clic gauche
+बायाँ क्लिक
+左クリック
+왼쪽 클릭
+Clic izquierdo
+
+Right click
+右键
+Правая кнопка
+نقرة يمين
+Clic droit
+दायाँ क्लिक
+右クリック
+오른쪽 클릭
+Clic derecho
+
+Middle click
+中键
+Средняя кнопка
+نقرة وسطى
+Clic central
+बीच का क्लिक
+中クリック
+가운데 클릭
+Clic central
+
+None
+无
+Нет
+لا شيء
+Aucune
+कोई नहीं
+なし
+없음
+Ninguna

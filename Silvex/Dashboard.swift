@@ -12,10 +12,11 @@ struct Dashboard: View {
     private var main: some View {
         ZStack(alignment:.leading) {
             // Behind the sidebar as well, so its glass has something to bend.
-            if store.page == .play { Backdrop(store:store).transition(.opacity) }
+            if store.page == .play { Backdrop(store:store) }
             Group {
                 switch store.page {
                 case .play: HomePage(store:store)
+                case .activity: ActivityPage(store:store)
                 case .graphics: GraphicsPanel(store:store)
                 case .controls: ControlsPage(store:store)
                 case .mods: ModsPage(store:store)
@@ -26,10 +27,11 @@ struct Dashboard: View {
                 }
             }.frame(maxWidth:.infinity,maxHeight:.infinity).padding(.leading,Sidebar.width+10)
             Sidebar(store:store).padding(10)
+            if store.searching { SearchPanel(store:store) }
         }
     }
     var body: some View {
-        Group { if let step = store.guide { GuideView(store:store,step:step).transition(.opacity) } else { main.transition(.opacity) } }
+        Group { if let step = store.guide { GuideView(store:store,step:step) } else { main } }
         .id(store.language)
         .environment(\.layoutDirection,store.language.rightToLeft ? .rightToLeft : .leftToRight)
         .ignoresSafeArea()
@@ -50,7 +52,7 @@ struct Dashboard: View {
     }
 }
 
-/// The player's own last session. Until there is one, the Silvex strip, larger than the window.
+/// The player's own last session. Until there is one, the Silvex mark in the free space beside the title.
 struct Backdrop: View {
     @ObservedObject var store:Store
     var body:some View {
@@ -60,8 +62,9 @@ struct Backdrop: View {
                     .frame(width:box.size.width,height:box.size.height).clipped()
                     .overlay(LinearGradient(stops:[.init(color:.black.opacity(0.18),location:0),.init(color:.black.opacity(0.10),location:0.35),.init(color:Color.ground.opacity(0.92),location:0.84),.init(color:Color.ground,location:1)],startPoint:.top,endPoint:.bottom))
             } else {
-                SilvexStrip().frame(width:box.size.height*0.98,height:box.size.height*0.98)
-                    .position(x:box.size.width*0.80,y:box.size.height*0.33)
+                let side = min(box.size.height*0.36,box.size.width*0.24)
+                SilvexStrip().frame(width:side*66/56,height:side)
+                    .position(x:box.size.width-side*0.59-70,y:box.size.height*0.28)
                     .frame(width:box.size.width,height:box.size.height).clipped()
             }
         }.ignoresSafeArea().accessibilityHidden(true)

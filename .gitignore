@@ -4,3 +4,6 @@ __pycache__/
 *.exe
 *.dmg
 /release/
+# The website is kept and published on its own.
+/public/
+/web/

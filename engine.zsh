@@ -4,9 +4,11 @@
 set -euo pipefail
 umask 077
 here=${0:A:h}
+source "$here/stack.zsh"
 parent="$HOME/Library/Application Support/Silvex/Engines"
-root="$parent/WinMac-1.3"
-older="$parent/WinMac-1.2" # the engine before this one, only read
+root="$parent/$own_folder-1.3"
+named="$parent/$old_folder-1.3" # the same engine before it had Silvex's name
+older="$parent/$old_folder-1.2" # the engine before this one, only read
 wine="$root/target/wine-cx"
 prefix="$root/target/wineprefix-play"
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
@@ -27,7 +29,7 @@ autoload -Uz is-at-least
 [[ $(uname -m) == arm64 ]] || fail 'Use a Mac with Apple Silicon.'
 is-at-least "$facts[macos]" "$(sw_vers -productVersion)" || fail "The ready-built engine needs macOS $facts[macos] or later."
 arch -x86_64 /usr/bin/true 2>/dev/null || need rosetta 'Install Rosetta from Apple, then try again.'
-for dir in "${parent:h}" "$parent" "$root" "$root/target" "$wine" "$prefix"; do
+for dir in "${parent:h}" "$parent" "$named" "$root" "$root/target" "$wine" "$prefix"; do
   [[ ! -L "$dir" ]] || fail 'A setup folder is a symbolic link. Move the Engines folder aside, then try again.'
 done
 mkdir -p "$parent"
@@ -35,6 +37,23 @@ lock="$parent/.setup-13.lock"
 [[ ! -L "$lock" ]] || fail 'Invalid lock file.'
 : >> "$lock"
 zsystem flock -t 0 -f fd "$lock" || fail 'Another Silvex setup is already running.'
+# An engine with the earlier name moves to the new one as it is: Apple's files, saves and Windows folder stay in it.
+if [[ ! -e "$root" && -f "$named/.silvex-prebuilt" ]]; then
+  mv "$named" "$root" || fail 'Could not rename the engine folder. Nothing was changed.'
+  # Saves that were brought in from it once are not brought in again.
+  list="${parent:h}/imported-prefixes"
+  if [[ -f "$list" && ! -L "$list" ]]; then
+    lines=(${(f)"$(<"$list")"})
+    for line in $lines; do
+      [[ "$line" == "$named/"* ]] || continue
+      line=${line#"$named"}
+      print -r -- "$root${line/Local\/$old_name\//Local/$own_name/}" >> "$list"
+    done
+  fi
+fi
+for dir in "$root/target" "$wine" "$prefix"; do
+  [[ ! -L "$dir" ]] || fail 'A setup folder is a symbolic link. Move the Engines folder aside, then try again.'
+done
 [[ ! -e "$root" || -f "$root/.silvex-prebuilt" ]] ||
   fail "Silvex's Engines folder holds an engine that was built on this Mac. Move it aside before you install the ready-built one."
 framework="$wine/lib/external/D3DMetal.framework"
@@ -79,6 +98,23 @@ count=0 last=5
 done
 # Earlier engines had this Wine tool. Nothing uses it and antivirus programs warn about it (SECURITY.md).
 /bin/rm -f "$wine/lib/wine/x86_64-windows/fsutil.exe" "$prefix/drive_c/windows/system32/fsutil.exe"
+# What an earlier engine left under its earlier name: its own programs and source, which the archive replaced above.
+/bin/rm -f "$root/.$old_name-root" "$root/tools/macos/$old_name.sh" "$root/$old_name.toml" "$root/$old_name.example.toml" "$root/README-$old_folder-0.1.19.md" \
+  "$root/target/release/$old_name" "$root/target/x86_64-pc-windows-gnullvm/release/$old_name.exe" "$wine/.$old_name-patches" \
+  "$root/target/metal/$old_name-family.h" "$root/target/metal/x86_64-unix/${old_name}_metal.so" \
+  "$root/target/metal/x86_64-unix/$old_name-msc-worker" "$root/target/metal/x86_64-windows/${old_name}_metal.dll" \
+  "$root/target/metal/arm64-unix/${old_name}_metal.dylib"
+/bin/rm -rf "$root"/crates/$old_name-*(N/) "$root"/apps/$old_name(N/)
+# Printed text of earlier starts that nothing reads, and the window's app from before it was called Silvex Launcher.
+/bin/rm -f "$root"/target/(prebuild|prewarm).????????(N.)
+/bin/rm -rf "$root/target/Silvex Game.app"
+# The prepared shaders and pictures the engine keeps in its Windows folder go on under the new name.
+for kept in "$prefix"/drive_c/users/*/AppData/Local/$old_name(N/); do
+  [[ -e "${kept:h}/$own_name" ]] || mv "$kept" "${kept:h}/$own_name"
+done
+for kept in "$prefix"/drive_c/users/*/AppData/Local/$own_name/cache/images/$old_name-image-*(N.); do
+  mv -n "$kept" "${kept:h}/$own_name-image-${${kept:t}#$old_name-image-}"
+done
 percent 60
 
 if [[ ! -e "$wine/.apple-added" ]] && (( inherit )); then
@@ -129,9 +165,11 @@ fresh=1
 [[ ! -d "$prefix" ]] || fresh=0
 # Asking for the version would also gather the saves of every Wine folder on this Mac, in a folder beside Silvex's. Play
 # brings in what belongs to the player.
-# Engines up to 1.3-29 have the script under its earlier name.
-starter="$root/tools/macos/silvex.sh"; [[ -x "$starter" ]] || starter="$root/tools/macos/winmac.sh"
-WINMAC_SUPPORT_DIR="${parent:h}" WINMAC_SAVES_FOLDER=0 "$starter" --version > "$log" 2>&1 &
+starter="$root/tools/macos/silvex.sh"
+names_of "$root"
+export SVX_SUPPORT_DIR="${parent:h}" SVX_SAVES_FOLDER=0
+hand_over
+"$starter" --version > "$log" 2>&1 &
 job=$!
 trap 'kill -TERM $job 2>/dev/null; /bin/rm -f -- "$log"' EXIT
 trap 'exit 1' INT TERM HUP
@@ -151,7 +189,7 @@ percent 97
 
 step "Checking the finished engine"
 touch "$root/.silvex-managed" "$root/.silvex-studio" "$root/.silvex-metal-ir" "$root/.silvex-timing" "$root/.silvex-audio" "$root/.silvex-smooth"
-WINMAC_ROOT="$root" /bin/zsh -f "$here/Play Silvex.command" --check-runtime
+SVX_ROOT="$root" /bin/zsh -f "$here/Play Silvex.command" --check-runtime
 print -r -- "$facts[version]" > "$root/.silvex-prebuilt"
 touch "$root/.silvex-ready"
 percent 100

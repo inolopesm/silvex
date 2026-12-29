@@ -5,6 +5,20 @@ import IOKit
 import Metal
 import notify
 
+/// The engine still reads its settings, and has files, under the name it started with. That name is only here and in
+/// stack.zsh. Silvex's own names for these settings start with SVX_.
+enum EngineName {
+    static let file = "silvex"
+    static let folder = "Silvex"
+    /// Before 1.3-33. Such an engine is played as it is, and gets the name above with its next update.
+    static let fileBefore = "winmac"
+    static let folderBefore = "WinMac"
+    /// For a launcher of the player's own, from an earlier Silvex, which knows only the engine's earlier names.
+    static func handed(_ settings: [String:String]) -> [String:String] {
+        Dictionary(uniqueKeysWithValues:settings.map { ($0.key.hasPrefix("SVX_") ? fileBefore.uppercased() + $0.key.dropFirst(3) : $0.key,$0.value) })
+    }
+}
+
 struct Preset: Identifiable {
     let id: Int
     let name, resolution, symbol, hint: String
@@ -53,7 +67,7 @@ enum Counter: String, CaseIterable, Hashable {
     var detail: String {
         switch self {
         case .off: "No figures. Only the Silvex name, in the left corner"
-        case .silvex: "Frames on screen, CPU and GPU, in the right corner of the game"
+        case .silvex: "Frames on screen, CPU and GPU, in the left corner of the game"
         case .metal: "Apple's own figures: every frame shown, made ones too, graphics time, memory and a chart"
         }
     }
@@ -72,17 +86,22 @@ struct Options: Codable {
     }
     var fullscreen: Bool?
     var input: InputSettings?
+    // The name and the figures over the game, drawn much fainter. Can be changed while the game runs.
+    var faded: Bool?
+    static let faint = 15 // percent
+    var live: String { "hud=\(faded == true ? Self.faint : 100)\n" }
     // The question about other open apps before a game starts. Asked unless turned off.
     var appWarning: Bool?
     // What Silvex may change while the game runs. Not chosen: balanced on a Mac without a fan, else off.
     var steadiness: Steadiness?
     var steady: Steadiness { steadiness ?? (Hardware.fanless ? .balanced : .off) }
     var environment: [String: String] {
-        var env = ["WINMAC_MOUSE_SENS":String(min(3.0, max(0.25, sensitivity))),
-         "WINMAC_MOUSE_PAD":mouse ? "1":"0", "WINMAC_STEER_RAMP":smoothing ? "1":"0",
-         "WINMAC_METAL_FPS_OVERLAY":counter == .silvex ? "1":"0"]
-        // The name stays in the left corner with every choice. The figures, Silvex's or Apple's, are on the right.
+        var env = ["SVX_MOUSE_SENS":String(min(3.0, max(0.25, sensitivity))),
+         "SVX_MOUSE_PAD":mouse ? "1":"0", "SVX_STEER_RAMP":smoothing ? "1":"0",
+         "SVX_METAL_FPS_OVERLAY":counter == .silvex ? "1":"0"]
+        // The name stays in the left corner with every choice, and Silvex's figures are under it. Apple's are on the right.
         env["SILVEX_HUD_LABEL"] = "1"
+        env["SILVEX_HUD_OPACITY"] = String(faded == true ? Self.faint : 100)
         if counter == .metal { env["SILVEX_METAL_HUD"] = "1" }
         return env
     }
@@ -107,6 +126,13 @@ struct Game: Codable, Identifiable {
     var automatic: Bool?
     var lastPlay: PlayLog?
     var playTime: Double?
+    /// The newest sessions first. Nil in libraries from before the Activity page.
+    var history: [PlayLog]?
+    mutating func keep(_ log: PlayLog) {
+        history = Array(([log] + (history ?? [lastPlay].compactMap { $0 })).prefix(200))
+        lastPlay = log
+        playTime = (playTime ?? 0) + log.seconds
+    }
     // This launcher currently has only one playable title. File names are
     // retained in Setup so users can distinguish their own installations.
     var homeTitle: String {
@@ -155,6 +181,8 @@ struct PlayLog: Codable, Equatable {
     var seconds = 0.0
     var rendered = 0.0
     var shown = 0.0
+    /// The graphics it was played with.
+    var set: String?
     mutating func add(_ sample: Sample) {
         guard sample.duration > 0 else { return }
         let total = seconds + sample.duration
@@ -185,7 +213,7 @@ struct Library: Codable {
     var format: Int?
     /// The engine's own messages, without its internal name. Paths stay as they are.
     static func plain(_ text: String) -> String {
-        text.replacingOccurrences(of:#"(?<![/\w-])WinMac(?![\w-]|/)(: )?"#,with:"Engine$1",options:.regularExpression)
+        text.replacingOccurrences(of:#"(?<![/\w-])\#(EngineName.folderBefore)(?![\w-]|/)(: )?"#,with:"Engine$1",options:.regularExpression)
     }
     var current: Game? { games.first { $0.id == selected } ?? games.first }
     var preset: Preset { .find(current?.preset ?? defaultPreset) }
@@ -263,7 +291,7 @@ struct Job {
         }
         if !check && library.waitsForQueue && game?.linked == true && game?.supportsTuning != true {
             // This local bridge emits queue samples as part of the FPS HUD.
-            env["WINMAC_METAL_FPS_OVERLAY"] = "1"
+            env["SVX_METAL_FPS_OVERLAY"] = "1"
         }
         if let game, let pin = game.linkedHash {
             if game.supportsTuning {
@@ -273,16 +301,16 @@ struct Job {
             guard file.lastPathComponent == "Play Silvex.command", try digest(file) == pin else {
                 throw Problem("The linked launcher changed. Check your original installation before using it again.")
             }
-            return Job(script:file, arguments:check ? ["--check"] : ["--silvex",String(library.preset.legacy)], environment:env)
+            return Job(script:file, arguments:check ? ["--check"] : ["--silvex",String(library.preset.legacy)], environment:EngineName.handed(env))
         }
         let root = URL(fileURLWithPath: library.engine).resolvingSymlinksInPath().standardizedFileURL
-        guard !library.engine.isEmpty, [".silvex-root",".winmac-root"].contains(where:{ fm.fileExists(atPath:root.appendingPathComponent($0).path) }),
+        guard !library.engine.isEmpty, [".silvex-root",".\(EngineName.fileBefore)-root"].contains(where:{ fm.fileExists(atPath:root.appendingPathComponent($0).path) }),
               fm.isExecutableFile(atPath:root.appendingPathComponent("tools/macos/repro-native.sh").path) else {
             throw Problem("The engine was not found. Open Setup to install it.")
         }
         let script = bundle.appendingPathComponent("Play Silvex.command")
         guard fm.fileExists(atPath:script.path) else { throw Problem("Reinstall Silvex. The bundled launcher is missing.") }
-        env["WINMAC_ROOT"] = root.path
+        env["SVX_ROOT"] = root.path
         // So does an engine the player built with an earlier Silvex.
         if library.graphics.output.seriesX, !fm.fileExists(atPath:root.appendingPathComponent(".silvex-next").path) { env.merge(library.graphics.onSeriesS.environment) { _,new in new } }
         if let old = library.oldEngine, old != root.path { env["SILVEX_OLD_ENGINE"] = old }
@@ -302,7 +330,7 @@ struct Job {
         env["SILVEX_PRESENT_HZ"] = String(library.graphics.pacing)
         if library.hidesScene != true { env["SILVEX_PICTURE"] = Library.scene.path }
         env["SILVEX_LIVE"] = Library.live.path
-        env["WINMAC_METAL_CACHE"] = library.cacheRoot?.path
+        env["SVX_METAL_CACHE"] = library.cacheRoot?.path
         if library.loadsEveryShader != false { env["SILVEX_PREPARE"] = "all" }
         return Job(script:script,arguments:[choice,game.path],environment:env)
     }

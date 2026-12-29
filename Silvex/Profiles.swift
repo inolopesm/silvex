@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import Carbon
 import Foundation
 import Metal
 
@@ -298,9 +299,9 @@ struct Graphics: Codable, Equatable {
             env["SILVEX_SCALE"] = String(percent)
         }
         if fg { env["SILVEX_FG_MULTIPLIER"] = String(frames) }
-        if fg && frames == 4 && fillScreen == false { env["WINMAC_METALFX_FG_FILL"] = "0" }
-        if holdsForty { env["WINMAC_FG_TARGET"] = "40" }
-        if isQuick { env["WINMAC_FG_AHEAD"] = "1" }
+        if fg && frames == 4 && fillScreen == false { env["SVX_METALFX_FG_FILL"] = "0" }
+        if holdsForty { env["SVX_FG_TARGET"] = "40" }
+        if isQuick { env["SVX_FG_AHEAD"] = "1" }
         if fg, method != nil { env["SILVEX_FG_METHOD"] = making.rawValue }
         for (name,on) in [("STEADY_EDGES",edges),("SMOOTH_LIGHT",light),("SMOOTH_GLASS",glass)] where on {
             env["SILVEX_\(name)"] = "1"
@@ -344,6 +345,64 @@ extension Graphics {
     init(preset: Int) { self.init(preset:preset, output:Preset.find(preset).full ? .full : .hd) }
 }
 
+/// Where the letters are on the player's keyboard. The game's keys follow their place: WASD is ZQSD on AZERTY.
+enum KeyLayout: String, Codable, CaseIterable {
+    case automatic, qwerty, azerty, qwertz, colemak
+    static let us = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    var name: String { self == .automatic ? "Automatic" : rawValue == "colemak" ? "Colemak" : rawValue.uppercased() }
+    /// The letter this layout has where a US keyboard has A to Z.
+    var letters: String {
+        switch self {
+        case .automatic: return Self.ofThisMac
+        case .qwerty: return Self.us
+        case .azerty: return "QBCDEFGHIJKLMNOPARSTUVZXYW"
+        case .qwertz: return "ABCDEFGHIJKLMNOPQRSTUVWXZY"
+        case .colemak: return "ABCSFTDHUNEIMKYOQPRGLVWXJZ"
+        }
+    }
+    /// Each letter once. A place without a letter gets one that is left. Without letters under WASD nothing moves.
+    static func complete(_ found:[Character?]) -> String {
+        guard found.count == 26 else { return us }
+        var result = [Character?](repeating:nil,count:26), left = Array(us)
+        for (i,letter) in found.enumerated() { if let letter, let at = left.firstIndex(of:letter) { result[i] = letter; left.remove(at:at) } }
+        for key in "WASD" where result[Int(key.asciiValue!)-65] == nil { return us }
+        // Its own letter first, so M stays M on AZERTY.
+        for (i,letter) in us.enumerated() where result[i] == nil { if let at = left.firstIndex(of:letter) { result[i] = letter; left.remove(at:at) } }
+        for i in result.indices where result[i] == nil { result[i] = left.removeFirst() }
+        return String(result.map { $0! })
+    }
+    /// The Mac's key codes of the places of A to Z on a US keyboard.
+    static let places:[UInt16] = [0,11,8,2,14,3,5,4,34,38,40,37,46,45,31,35,12,15,1,17,32,9,13,7,16,6]
+    static var ofThisMac: String {
+        guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+              let raw = TISGetInputSourceProperty(source,kTISPropertyUnicodeKeyLayoutData) else { return us }
+        let data = Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue() as Data
+        return letters(in:data)
+    }
+    static func letters(in data:Data) -> String {
+        let found:[Character?] = data.withUnsafeBytes { bytes in
+            guard let layout = bytes.bindMemory(to:UCKeyboardLayout.self).baseAddress else { return [] }
+            return places.map { place in
+                var dead:UInt32 = 0, count = 0, text = [UniChar](repeating:0,count:4)
+                guard UCKeyTranslate(layout,place,UInt16(kUCKeyActionDown),0,UInt32(LMGetKbdType()),OptionBits(kUCKeyTranslateNoDeadKeysMask),&dead,4,&count,&text) == noErr, count == 1,
+                      let letter = String(utf16CodeUnits:text,count:1).uppercased().first, us.contains(letter) else { return nil }
+                return letter
+            }
+        }
+        // A keyboard without Latin letters: Windows programs get the US ones.
+        return found.contains { $0 != nil } ? complete(found) : us
+    }
+    /// The keys of a list such as "W A S D" or "Ctrl, Q" on a keyboard with these letters.
+    static func shown(_ keys:String,on letters:String) -> String {
+        let to = Array(letters)
+        return keys.components(separatedBy:" ").map { word in
+            let key = word.hasSuffix(",") ? String(word.dropLast()) : word
+            guard key.count == 1, let at = key.first?.asciiValue, (65...90).contains(at), to.count == 26 else { return word }
+            return String(to[Int(at)-65]) + (word.hasSuffix(",") ? "," : "")
+        }.joined(separator:" ")
+    }
+}
+
 struct InputSettings: Codable {
     static let keyboard = "WASDFGHQEUOVRCPIJKLBXY"
     static let pad = "ABXYLR"
@@ -352,6 +411,8 @@ struct InputSettings: Codable {
     var enabled = true
     var unified = false
     var rumble = false
+    var layout: KeyLayout? // Nil follows the Mac's keyboard.
+    var ownKeys: [String:String]? // The player's keys while a ready-made layout is chosen.
     var prompts: String? // Which buttons the game draws. Nil follows the device used last.
     static let pictures = [("auto","Automatic"),("xbox","A B X Y"),("playstation","PlayStation"),("keyboard","Keyboard")]
     var picture: String { enabled ? Self.pictures.first { $0.0 == prompts }?.0 ?? "auto" : "keyboard" }
@@ -368,10 +429,10 @@ struct InputSettings: Codable {
     }
     var environment: [String:String] {
         [
-            "WINMAC_PROMPTS":picture,
-            "WINMAC_HOST_PADS":enabled ? "1":"0", "WINMAC_PAD_REARM":"1",
-            "WINMAC_ONE_PAD":unified && enabled ? "1":"0", "WINMAC_PAD_RUMBLE":rumble && enabled ? "1":"0",
-            "WINMAC_STICK_DEADZONE":String(Double(min(40,max(0,zone)))/100),
+            "SVX_PROMPTS":picture, "SILVEX_LAYOUT":(layout ?? .automatic).letters,
+            "SVX_HOST_PADS":enabled ? "1":"0", "SVX_PAD_REARM":"1",
+            "SVX_ONE_PAD":unified && enabled ? "1":"0", "SVX_PAD_RUMBLE":rumble && enabled ? "1":"0",
+            "SVX_STICK_DEADZONE":String(Double(min(40,max(0,zone)))/100),
             "SILVEX_STICK":String(Double(min(200,max(50,gain)))/100),
             "SILVEX_KEYS":Self.validated(keys,Self.keyboard), "SILVEX_BUTTONS":Self.validated(buttons,Self.pad)
         ]

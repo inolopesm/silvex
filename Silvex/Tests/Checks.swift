@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import CryptoKit
+import Carbon
 import Foundation
 
 @main struct Checks {
@@ -39,7 +40,7 @@ import Foundation
         managedLibrary.waitForShaders = false
         precondition(!managedLibrary.waitsForQueue)
         let cacheFixture = base.appendingPathComponent("Managed cache test")
-        let bridge = cacheFixture.appendingPathComponent("target/metal/x86_64-unix/winmac_metal.so")
+        let bridge = cacheFixture.appendingPathComponent("target/metal/x86_64-unix/\(EngineName.file)_metal.so")
         try fm.createDirectory(at:bridge.deletingLastPathComponent(),withIntermediateDirectories:true)
         try Data().write(to:cacheFixture.appendingPathComponent(".silvex-studio"))
         precondition(!Installer.hasMetalUpdate(at:cacheFixture))
@@ -119,13 +120,13 @@ import Foundation
         let install = try Installer.job(toolkit:dmg,bundle:base)
         precondition(install.arguments.isEmpty && install.environment == ["GPTK_DMG":dmg.path])
         print("PASS · folder selection, PE headers, Auto, installer isolation")
-        try Data().write(to:backend.appendingPathComponent(".winmac-root"))
+        try Data().write(to:backend.appendingPathComponent(".\(EngineName.file)-root"))
         try Data().write(to:runner)
         try fm.setAttributes([.posixPermissions:0o700],ofItemAtPath:runner.path)
         // Emit a split FPS line via a harmless stand-in. It never executes the .exe.
         let stub = """
         [[ "$#" == 2 && ( "$1" == [1-9] || "$1" == 10 ) && -f "$2" ]] || exit 99
-        [[ "$WINMAC_MOUSE_SENS" == 1.5 && "$WINMAC_METAL_FPS_OVERLAY" == 0 ]] || exit 98
+        [[ "$SVX_MOUSE_SENS" == 1.5 && "$SVX_METAL_FPS_OVERLAY" == 0 ]] || exit 98
         printf 'line one\nFPS_SAM'
         printf 'PLE t=55.0 duration=5 real=80 generated=60 queue=6 built=14\n'
         """
@@ -154,13 +155,13 @@ import Foundation
             let job = try Job.make(lib,check:false,bundle:kit)
             precondition(job.arguments == [String(preset.id),exe.path])
             precondition(job.environment["SILVEX_FULLSCREEN"] == "1")
-            precondition(job.environment["WINMAC_ROOT"] == backend.path)
+            precondition(job.environment["SVX_ROOT"] == backend.path)
             var measured: Sample?
             var queued: ShaderTick?
             try Session.run(job,queue:{ queued=$0 }) { measured=$0 }
             precondition(queued == ShaderTick(time:55,left:6,built:14))
             precondition(job.environment["SILVEX_SHADER_STATUS"] == "1")
-            precondition(job.environment["WINMAC_METAL_CACHE"] == lib.cacheRoot?.path)
+            precondition(job.environment["SVX_METAL_CACHE"] == lib.cacheRoot?.path)
             precondition(measured?.real == 16 && measured?.total == 28)
         }
         let player = kit.appendingPathComponent("Play Silvex.command"), working = try Data(contentsOf:player)
@@ -170,7 +171,7 @@ import Foundation
             do { try Session.run(try Job.make(lib,check:false,bundle:kit)) { _ in }; return "" } catch { return error.localizedDescription }
         }
         let logged = "\u{1B}[2m2026-12-23T22:15:18.948397Z\u{1B}[0m \u{1B}[32m INFO\u{1B}[0m HTTP connection blocked"
-        let stopped = try ends("WinMac: unhandled exception 0x80000003 at game\n" + logged), refused = try ends("Choose the main .exe.\n" + logged)
+        let stopped = try ends("\(EngineName.folder): unhandled exception 0x80000003 at game\n" + logged), refused = try ends("Choose the main .exe.\n" + logged)
         precondition(stopped.hasPrefix("The game stopped unexpectedly"))
         // Copy Details keeps the crash itself, however much the game writes after it.
         try Data(("echo before; echo 'unhandled exception 0xc0000005 at Win'Mac-image.dll; echo '#0 first'; for i in {1..300}; do echo later $i; done; exit 1\n").utf8).write(to:player)
@@ -205,8 +206,8 @@ import Foundation
             let job = try Job.make(lib,check:false,bundle:kit)
             precondition(job.arguments == ["--silvex",String(n < 6 ? n : [3,4,5,5,3][n-6])])
             precondition(job.environment["SILVEX_FULLSCREEN"] == nil)
-            precondition(job.environment["WINMAC_METAL_FPS_OVERLAY"] == "1")
-            precondition(job.environment["WINMAC_METAL_CACHE"] == nil)
+            precondition(job.environment[EngineName.fileBefore.uppercased()+"_METAL_FPS_OVERLAY"] == "1")
+            precondition(job.environment[EngineName.fileBefore.uppercased()+"_METAL_CACHE"] == nil)
         }
         precondition(ShaderLoad.read("SILVEX_PREPARING 5633 8228") == ShaderLoad(made:5633,of:8228) && ShaderLoad.read("SILVEX_PREPARING 1 1")!.done)
         precondition(ShaderLoad.ahead("/a: b/shaders.rpf: 84 of 2697 pipelines to make (3%), 3 s; 84 Metal states resolved") == ShaderLoad(made:84,of:2697))
@@ -215,7 +216,7 @@ import Foundation
         for bad in ["SILVEX_PREPARING 2 1","SILVEX_PREPARING -1 4","SILVEX_PREPARING 1","SILVEX_PREPARING 0 0","PREPARING 1 2"] { precondition(ShaderLoad.read(bad) == nil) }
         lib.waitForShaders = false
         let noPanel = try Job.make(lib,check:false,bundle:kit)
-        precondition(noPanel.environment["WINMAC_METAL_FPS_OVERLAY"] == "0")
+        precondition(noPanel.environment[EngineName.fileBefore.uppercased()+"_METAL_FPS_OVERLAY"] == "0")
         let safety = Store(preview:true)
         safety.library = lib
         precondition(safety.needsPlayPrompt(safety.game!))
@@ -359,9 +360,9 @@ import Foundation
         let custom = try Job.make(migrated,check:false,bundle:kit).environment
         precondition(custom["SILVEX_FG"] == "0" && custom["SILVEX_OUTPUT"] == "1920x1080")
         precondition(custom["SILVEX_KEYS"]?.hasPrefix("SAWD") == true && custom["SILVEX_BUTTONS"] == "BAXYLR")
-        precondition(custom["SILVEX_STICK"] == "1.5" && custom["WINMAC_STICK_DEADZONE"] == "0.2")
+        precondition(custom["SILVEX_STICK"] == "1.5" && custom["SVX_STICK_DEADZONE"] == "0.2")
         precondition(custom["SILVEX_SHARP"] == "45" && custom["SILVEX_SCALE"] == "66")
-        precondition(custom["WINMAC_AUDIO_RT"] == nil && custom["SILVEX_DETAIL"] == "1")
+        precondition(custom["SVX_AUDIO_RT"] == nil && custom["SILVEX_DETAIL"] == "1")
         var soft = Graphics(preset:7)
         precondition(soft.environment["SILVEX_SCREEN_SCALE"] == nil && !soft.custom)
         soft.sharpScreen = false
@@ -724,7 +725,7 @@ import Foundation
         precondition(Installer.stage("==> building the x86_64 libraries Wine needs") == "Building libraries")
         precondition(Installer.stage("==> building CrossOver Wine (about 30 minutes the first time)") == "Building Wine")
         precondition(Installer.stage("==> adding D3DMetal from sample.dmg") == "Preparing Apple graphics")
-        precondition(Installer.stage("==> building WinMac") == "Building the engine")
+        precondition(Installer.stage("==> building \(EngineName.folderBefore)") == "Building the engine")
         precondition(Installer.stage("==> building the Metal bridge") == "Building the Metal bridge")
         reader.record("Building libraries",now:time(2))
         try write("deps-x86/lib/libgmp.10.dylib","lib",3)
@@ -793,9 +794,15 @@ import Foundation
         defer { try? fm.removeItem(at:folder) }
         try fm.createDirectory(at:folder,withIntermediateDirectories:true)
         func write(_ macOS: String) throws { try Data("version=1.2-1\nmacos=\(macOS)\nfiles=3\nsha256=\(String(repeating:"a",count:64))\n".utf8).write(to:folder.appendingPathComponent("Engine.txt")) }
+        // stack.zsh and the app spell the engine's own names once each, and have to agree.
+        let stack = try String(contentsOfFile:"../stack.zsh",encoding:.utf8).components(separatedBy:"\n")
+        func spelled(_ name: String) -> String { stack.first { $0.hasPrefix(name+"=") }.map { String($0.dropFirst(name.count+1)) } ?? "" }
+        let shared = spelled("old_folder"), own = spelled("own_folder")
+        precondition(shared == EngineName.folderBefore && spelled("old_name") == EngineName.fileBefore && own == EngineName.folder && spelled("own_name") == EngineName.file)
+        precondition(EngineName.handed(["SVX_ONE_PAD":"1","SILVEX_MODS":"m"]) == [EngineName.fileBefore.uppercased()+"_ONE_PAD":"1","SILVEX_MODS":"m"])
         func named(_ script: String) throws -> String {
             let text = try String(contentsOfFile:"../"+script,encoding:.utf8)
-            return try text.components(separatedBy:"\n").first { $0.hasPrefix("root=\"$parent/") }.map { String($0.dropFirst(14).prefix { $0 != "\"" }) } ?? { throw Problem("No folder in "+script) }()
+            return try text.components(separatedBy:"\n").first { $0.hasPrefix("root=\"$parent/") }.map { String($0.dropFirst(14).prefix { $0 != "\"" }).replacingOccurrences(of:"$old_folder",with:shared).replacingOccurrences(of:"$own_folder",with:own) } ?? { throw Problem("No folder in "+script) }()
         }
         try Data([1]).write(to:folder.appendingPathComponent("Engine.tar.xz"))
         for name in ["engine.zsh","install.zsh"] { try Data().write(to:folder.appendingPathComponent(name)) }
@@ -804,6 +811,15 @@ import Foundation
             let place = Installer.folder(bundle:folder,base:folder)
             precondition(place.lastPathComponent == (try! named(script)),"\(script) and the app use different folders")
             precondition((PackedEngine.usable(bundle:folder,root:place) != nil) == (script == "engine.zsh"))
+        }
+        // The included engine from before it was renamed is found, until the renamed one is there.
+        try write("15.0")
+        let homes = folder.appendingPathComponent("homes")
+        for name in [EngineName.folderBefore,EngineName.folder] {
+            let place = homes.appendingPathComponent("Engines/\(name)-1.3")
+            try fm.createDirectory(at:place,withIntermediateDirectories:true)
+            try Data().write(to:place.appendingPathComponent(".silvex-prebuilt"))
+            precondition(Installer.folder(bundle:folder,base:homes).path == place.path)
         }
         // An unmarked folder in the way: the engine is built in the other one, and found there.
         try write("15.0")
@@ -828,7 +844,7 @@ import Foundation
         precondition(try! message("print 'cp: x: No space left on device'\nprint -u2 'the bridge failed to build'\nexit 1").message.hasPrefix("Your disk is full."))
         precondition(try! message("print 'curl: (6) Could not resolve host: a.b'\nexit 1").message.hasPrefix("A download failed."))
         precondition(try! message("print 'checking for error.h... no'\nprint 'cc: warning: 0 errors'\nprint -u2 'Free at least 15 GB'\nexit 1").message == "Free at least 15 GB")
-        let long = "Error: The title's own DLLs are missing: A.dll, B.dll not in Z:\\Users\\someone\\Games, and neither the host nor WinMac provides them: the package is incomplete"
+        let long = "Error: The title's own DLLs are missing: A.dll, B.dll not in Z:\\Users\\someone\\Games, and neither the host nor \(EngineName.folder) provides them: the package is incomplete"
         precondition(Report.known(long) == GameFile.incomplete("A.dll, B.dll"))
         let log = Report.text("Reason",lines:["/Users/someone/Games/x.exe","Z:\\Users\\someone\\Games\\y"],game:"/Users/someone/Games/x.exe",home:"/Users/someone",user:"someone")
         precondition(log.contains("<game folder>/x.exe") && log.contains("Z:<game folder>\\y") && !log.contains("someone") && log.contains("macOS"))
@@ -911,31 +927,71 @@ import Foundation
         let reopened = try JSONDecoder().decode(Library.self,from:JSONEncoder().encode(library))
         precondition(reopened.oldEngine == library.oldEngine && reopened.engine == library.engine)
         // The engine's messages are shown without its internal name. Paths are not touched.
-        precondition(Library.plain("WinMac: panic on thread 3") == "Engine: panic on thread 3")
-        precondition(Library.plain("Update WinMac in Setup") == "Update Engine in Setup")
-        precondition(Library.plain("/a/Engines/WinMac-1.3/x") == "/a/Engines/WinMac-1.3/x")
+        precondition(Library.plain("\(EngineName.folderBefore): panic on thread 3") == "Engine: panic on thread 3")
+        precondition(Library.plain("Update \(EngineName.folderBefore) in Setup") == "Update Engine in Setup")
+        precondition(Library.plain("/a/Engines/\(EngineName.folderBefore)-1.3/x") == "/a/Engines/\(EngineName.folderBefore)-1.3/x")
         // Nothing the player can read has it either: not in any language, and not in the app's own texts.
         let name = "Win" + "Mac"
         let phrases = try String(contentsOf:URL(fileURLWithPath:"Assets/Languages.txt"),encoding:.utf8)
         precondition(!phrases.contains(name))
         for file in try fm.contentsOfDirectory(atPath:".") where file.hasSuffix(".swift") {
-            for line in try String(contentsOfFile:file,encoding:.utf8).components(separatedBy:"\n") where line.contains(name) {
-                let internalUse = line.contains("Engines/"+name) || line.contains("building "+name) || line.contains("replacingOccurrences") || line.trimmingCharacters(in:.whitespaces).hasPrefix("//")
-                precondition(internalUse,"\(file): \(line)")
+            for line in try String(contentsOfFile:file,encoding:.utf8).components(separatedBy:"\n") where line.lowercased().contains(name.lowercased()) || line.contains("EngineName.folder") {
+                let spelled = file == "Core.swift" && line.hasPrefix("    static let f")
+                let internalUse = !line.lowercased().contains(name.lowercased()) && ["Engines/\\(","building \\(","replacingOccurrences"].contains { line.contains($0) }
+                precondition(spelled || internalUse,"\(file): \(line)")
             }
         }
         print("PASS · only the included engine, saves of an earlier folder kept, its name shown nowhere")
         var input = InputSettings()
-        precondition(input.environment["WINMAC_PROMPTS"] == "auto")
+        precondition(input.environment["SVX_PROMPTS"] == "auto")
         input.prompts = "playstation"
-        precondition(input.environment["WINMAC_PROMPTS"] == "playstation")
+        precondition(input.environment["SVX_PROMPTS"] == "playstation")
         input.prompts = "other"
-        precondition(input.environment["WINMAC_PROMPTS"] == "auto")
+        precondition(input.environment["SVX_PROMPTS"] == "auto")
         input.enabled = false
-        precondition(input.environment["WINMAC_PROMPTS"] == "keyboard")
+        precondition(input.environment["SVX_PROMPTS"] == "keyboard")
         let old = try JSONDecoder().decode(InputSettings.self,from:Data(#"{"keys":"WASDFGHQEUOVRCPIJKLBXY","buttons":"ABXYLR","enabled":true,"unified":false,"rumble":false,"zone":15,"gain":100,"sound":false}"#.utf8))
         precondition(old.picture == "auto")
         print("PASS · button pictures follow the controller, settings of earlier versions open")
+        let phrased = Phrases(try String(contentsOf:URL(fileURLWithPath:"Assets/Languages.txt"),encoding:.utf8))
+        for layout in KeyLayout.allCases { precondition(layout.letters.sorted() == Array(KeyLayout.us),"\(layout)") }
+        precondition(old.layout == nil && old.environment["SILVEX_LAYOUT"]?.count == 26)
+        precondition(KeyLayout.shown("W A S D",on:KeyLayout.azerty.letters) == "Z Q S D" && KeyLayout.shown("Ctrl, Q",on:KeyLayout.azerty.letters) == "Ctrl, A" && KeyLayout.shown("N, Z",on:KeyLayout.qwertz.letters) == "N, Y")
+        // The Mac's own layouts, read the way Automatic reads the one in use.
+        let known:[(String,String)] = [("US",KeyLayout.us),("French",KeyLayout.azerty.letters),("German",KeyLayout.qwertz.letters),("Colemak",KeyLayout.colemak.letters),("Russian",KeyLayout.us),("Dvorak",KeyLayout.us)]
+        let every = TISCreateInputSourceList(nil,true).takeRetainedValue() as! [TISInputSource]
+        for (name,letters) in known {
+            guard let source = every.first(where:{ TISGetInputSourceProperty($0,kTISPropertyInputSourceID).map { Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String } == "com.apple.keylayout." + name }),
+                  let raw = TISGetInputSourceProperty(source,kTISPropertyUnicodeKeyLayoutData) else { preconditionFailure("No layout \(name)") }
+            let read = KeyLayout.letters(in:Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue() as Data)
+            precondition(read == letters,"\(name): \(read)")
+        }
+        // The player's own keys: the file the game writes too, a taken key swaps, a layout moves only what is left.
+        let us = KeyLayout.us, azerty = KeyLayout.azerty.letters
+        var own = OwnKeys.set("move_up",to:"T",in:[:],on:us)
+        precondition(own == ["move_up":"T"])
+        own = OwnKeys.set("cover",to:"E",in:own,on:us)
+        precondition(own["cover"] == "E, MOUSE5" && own["interact"] == "Q" && own["radio_wheel"] == nil)
+        precondition(OwnKeys.set("interact",to:"E",in:own,on:us) == ["move_up":"T"],"Swapped back, both are the usual ones")
+        precondition(OwnKeys.set("horn",to:"SPACE",in:[:],on:us) == ["horn":"SPACE","handbrake":"N"],"Jump keeps the space bar")
+        precondition(OwnKeys.set("sprint",to:"K",in:[:],on:us)["right_stick_down"] == "SPACE" && OwnKeys.set("shoot_key",to:"L",in:[:],on:us)["shoot_key"] == "L, MOUSE1")
+        precondition(OwnKeys.set("move_up",to:"Z",in:[:],on:azerty).isEmpty && OwnKeys.set("move_up",to:"W",in:[:],on:azerty)["move_up"] == "W")
+        let kept = "; Silvex controls\n; move_up = W\nsensitivity = 1.5\n; Silvex buttons\npad_a = B\n; Silvex buttons end\n"
+        let file = kept + "horn = Y\n; Silvex layout \(azerty)\nmove_left = Q\nmove_up = R\n; Silvex layout end\n"
+        precondition(OwnKeys.read(file) == ["horn":"Y","move_up":"R"],"Set in the game, also inside Silvex's part")
+        precondition(OwnKeys.write([:],into:file) == kept && OwnKeys.read(OwnKeys.write(own,into:file)) == own && OwnKeys.read("melee = none\r\nwalk = none\r\n") == ["walk":"none"])
+        let place = FileManager.default.temporaryDirectory.appendingPathComponent("silvex-keys-\(UUID().uuidString)/controls.ini")
+        try OwnKeys.save([:],to:place); precondition(!FileManager.default.fileExists(atPath:place.path))
+        try OwnKeys.save(own,to:place); precondition(OwnKeys.load(place) == own); try FileManager.default.removeItem(at:place.deletingLastPathComponent())
+        precondition(OwnKeys.key(code:12,characters:"a") == "A" && OwnKeys.key(code:13,characters:"ц") == "W" && OwnKeys.key(code:18,characters:"1") == nil && OwnKeys.key(code:46,characters:",") == nil && OwnKeys.key(code:56,characters:nil) == "SHIFT")
+        for action in OwnKeys.actions where OwnKeys.shown.contains(action.group) { precondition(phrased.translate(action.title,to:.korean) != nil,action.title) }
+        // The usual keys are the engine's.
+        if let folder = ProcessInfo.processInfo.environment["ENGINE_SOURCE"] {
+            let rows = try String(contentsOfFile:folder + "/crates/silvex-hle/src/modules/controls-defaults.txt",encoding:.utf8).components(separatedBy:"\n").filter { $0.contains(" = ") && !$0.hasPrefix("pad_") && !$0.hasPrefix(";") }
+            precondition(Set(rows) == Set(OwnKeys.actions.map { "\($0.id) = \($0.usual)" }))
+        }
+        print("PASS · own keys: set, swapped, kept beside the game's file")
+        print("PASS · keys keep their place on AZERTY, QWERTZ and Colemak, read from the Mac's own layouts")
     }
     static func languageTests() throws {
         let text = try String(contentsOf:URL(fileURLWithPath:"Assets/Languages.txt"),encoding:.utf8)
@@ -970,6 +1026,60 @@ import Foundation
         precondition(Language.current == .english && tr("Play") == "Play")
         print("PASS · nine languages, every text complete, names and numbers kept")
     }
+    @MainActor static func activityTests() throws {
+        var game = Game(name:"One",path:"a.exe")
+        var first = PlayLog(); first.seconds = 600; first.date = Date(timeIntervalSince1970:1_000_000)
+        game.lastPlay = first; game.playTime = 600
+        var next = PlayLog(); next.seconds = 120; next.set = "Steady 40"; next.date = Date(timeIntervalSince1970:1_000_000+86_400)
+        game.keep(next)
+        precondition(game.history == [next,first] && game.lastPlay == next && game.playTime == 720,"The session from before the list is kept")
+        for _ in 0..<250 { game.keep(next) }
+        precondition(game.history?.count == 200)
+        let old = try JSONDecoder().decode(PlayLog.self,from:Data(#"{"date":0,"seconds":60,"rendered":10,"shown":40}"#.utf8))
+        precondition(old.set == nil && old.shown == 40)
+        var calendar = Calendar(identifier:.gregorian); calendar.timeZone = TimeZone(identifier:"UTC")!
+        let days = PlayLog.days([next,first],count:3,now:next.date,calendar:calendar)
+        precondition(days.map(\.seconds) == [0,600,120])
+        precondition(Check.game(chosen:false,found:false).level == .bad && Check.game(chosen:true,found:false).fix == "Locate…" && Check.game(chosen:true,found:true).level == .good)
+        precondition(Check.engine(missing:true,newer:true).level == .bad && Check.engine(missing:false,newer:true).fix == "Update")
+        precondition(Check.memory(free:10).level == .note && Check.memory(free:60).level == .good && Check.memory(free:nil).level == .good)
+        precondition(Check.space(free:4_000_000_000).fix != nil && Check.space(free:90_000_000_000).fix == nil)
+        precondition(Findable.rank("ful",title:"Full screen",words:"window") == 0 && Findable.rank("window",title:"Full screen",words:"window") == 2 && Findable.rank("zebra",title:"Full screen",words:"window") == nil)
+        precondition(Findable.rank("netteté",title:"Nettete",words:"") == 0)
+        let store = Store(preview:true)
+        precondition(Set(store.findable.map(\.id)).count == store.findable.count,"No entry twice")
+        precondition(store.find("fps").count > 1 && store.find("full").first?.title == "Full screen" && store.find("qqqq").isEmpty)
+        store.busy = "Playing"
+        precondition(store.find("play").first?.enabled == false && store.find("fade").first?.enabled == true)
+        let phrases = Phrases(try String(contentsOf:URL(fileURLWithPath:"Assets/Languages.txt"),encoding:.utf8))
+        for item in store.findable where !Preset.all.contains(where:{ $0.name == item.title }) {
+            precondition(phrases.translate(item.title,to:.chinese) != nil && phrases.translate(item.place,to:.chinese) != nil,item.title)
+        }
+        func at(_ seconds:Double) -> Date { Date(timeIntervalSince1970:seconds) }
+        var side = ControlsSide()
+        side.open(0); side.see(0,at:at(9))
+        precondition(!side.controller,"Without a controller the keyboard is there at once and stays")
+        side.see(1,at:at(10))
+        precondition(side.controller,"One that is found later brings its side up")
+        side.pick(false); side.see(1,at:at(40))
+        precondition(!side.controller,"The player's choice stays")
+        side.see(2,at:at(41))
+        precondition(side.controller)
+        side.see(0,at:at(50)); side.see(0,at:at(50.9)); side.see(1,at:at(50.95)); side.see(0,at:at(60)); side.see(0,at:at(60.9))
+        precondition(side.controller,"A short dropout changes nothing")
+        side.see(0,at:at(61))
+        precondition(!side.controller,"Back to the keyboard when it is gone")
+        side.pick(true); side.see(0,at:at(80))
+        precondition(side.controller,"The controller side can be opened without one")
+        side.open(1)
+        precondition(side.controller,"A connected controller shows at once")
+        let starting = Store(preview:true)
+        precondition(!starting.logOpen,"The ready check comes first")
+        starting.page = .graphics; starting.searching = true
+        starting.followLog()
+        precondition(starting.logOpen && starting.page == .play && !starting.searching)
+        print("PASS · play history of old and new libraries, ready check, search, side of the Controls page")
+    }
     @MainActor static func guideTests() throws {
         var library = Library()
         precondition(Store.wantsGuide(library,seen:false,step:nil) && !Store.wantsGuide(library,seen:true,step:nil))
@@ -998,7 +1108,7 @@ import Foundation
         let fm = FileManager.default, dir = root.appendingPathComponent("Earlier"), trash = root.appendingPathComponent("Earlier Trash")
         try fm.createDirectory(at:trash,withIntermediateDirectories:true)
         var found = Earlier.find(in:dir); precondition(found.isEmpty)
-        for name in ["Library.json","Last scene.jpg","MetalCache/a/b.bin","Saves/one/saves/game.sav","Backups/one/game.sav","Engines/WinMac-1.3/.silvex-ready","Logs/last.txt"] {
+        for name in ["Library.json","Last scene.jpg","MetalCache/a/b.bin","Saves/one/saves/game.sav","Backups/one/game.sav","Engines/\(EngineName.folder)-1.3/.silvex-ready","Logs/last.txt"] {
             let file = dir.appendingPathComponent(name)
             try fm.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
             try Data("x".utf8).write(to:file)
@@ -1006,7 +1116,7 @@ import Foundation
         found = Earlier.find(in:dir); precondition(found == Earlier.allCases)
         try Earlier.startFresh(in:dir) { try fm.moveItem(at:$0,to:trash.appendingPathComponent($0.lastPathComponent)) }
         found = Earlier.find(in:dir); precondition(found == [.saves,.engine])
-        for name in ["Saves/one/saves/game.sav","Backups/one/game.sav","Engines/WinMac-1.3/.silvex-ready","Logs/last.txt"] {
+        for name in ["Saves/one/saves/game.sav","Backups/one/game.sav","Engines/\(EngineName.folder)-1.3/.silvex-ready","Logs/last.txt"] {
             precondition(fm.fileExists(atPath:dir.appendingPathComponent(name).path),"\(name) must stay")
         }
         let moved = try fm.contentsOfDirectory(atPath:trash.path).sorted(); precondition(moved == ["Last scene.jpg","Library.json","MetalCache"])
@@ -1022,7 +1132,7 @@ import Foundation
         }
         func there(_ path: String) -> Bool { fm.fileExists(atPath:root.appendingPathComponent(path).path) }
         precondition(SpaceSaver.scan(root).isEmpty)
-        let safe = ["MetalCache/metal-cache-m4-v2-f1010-c0123456789abcdef-h1/pipelines.metallib","MetalCache/something else/a.bin","Saves/7952987A/one","Engines/WinMac-1.3/a","Library.json","Last scene.jpg"]
+        let safe = ["MetalCache/metal-cache-m4-v2-f1010-c0123456789abcdef-h1/pipelines.metallib","MetalCache/something else/a.bin","Saves/7952987A/one","Engines/\(EngineName.folder)-1.3/a","Library.json","Last scene.jpg"]
         for path in safe { try put(path) }
         try put("MetalCache/metal-cache-v2-f1010-c0123456789abcdef/pipelines.metallib",600) // Used together with the newest.
         precondition(SpaceSaver.scan(root).isEmpty,"Nothing in use is offered")
@@ -1062,10 +1172,10 @@ import Foundation
         precondition(log.isEmpty && log.report().isEmpty && log.short().isEmpty && log.recent().isEmpty)
         func begin() { log.begin("Game",facts:["Silvex 2.1","Owner Test Person"],game:"/Users/tester/Downloads/G"+"TA.6.Copy/My Game/secret_title.exe",home:"/Users/tester",user:"tester",person:"Test Person") }
         begin()
-        log.add("\u{1B}[2m2026-12-23T22:15:18.948397Z\u{1B}[0m \u{1B}[32m INFO\u{1B}[0m \u{1B}[2mwinmac_gpu::metal\u{1B}[0m opened Z:\\Users\\tester\\Downloads\\G"+"TA.6.Copy\\My Game\\data.rpf")
-        log.add(#"file "Z:\\Users\\tester\\Downloads\\G"#+#"TA.6.Copy\\My Game\\secret_title.exe" and /Users/tester/Library/x by tester, secret_title, WINMAC_GPU=1"#)
+        log.add("\u{1B}[2m2026-12-23T22:15:18.948397Z\u{1B}[0m \u{1B}[32m INFO\u{1B}[0m \u{1B}[2m\(EngineName.file)_gpu::metal\u{1B}[0m opened Z:\\Users\\tester\\Downloads\\G"+"TA.6.Copy\\My Game\\data.rpf")
+        log.add(#"file "Z:\\Users\\tester\\Downloads\\G"#+#"TA.6.Copy\\My Game\\secret_title.exe" and /Users/tester/Library/x by tester, secret_title, SVX_GPU=1"#)
         log.add("host prod.rock"+"stargames.com, Gra"+"nd The"+"ft Auto VI, G"+"TA VI, g"+"ta6, mail a.b@example.com, C:\\users\\tester\\x")
-        for n in 0..<5000 { log.add("2026-12-23T22:15:19.000000Z  WARN winmac_gpu::pager: buffer \(n) of \(n*3) MiB"); log.add("pace32 display frame=\(n)"); log.add("FPS_SAMPLE t=\(n)") }
+        for n in 0..<5000 { log.add("2026-12-23T22:15:19.000000Z  WARN \(EngineName.file)_gpu::pager: buffer \(n) of \(n*3) MiB"); log.add("pace32 display frame=\(n)"); log.add("FPS_SAMPLE t=\(n)") }
         for n in 0..<9000 { log.add("2026-12-23T22:15:20.000000Z  INFO message \(String(UnicodeScalar(UInt8(97 + n % 26))))\(String(UnicodeScalar(UInt8(97 + n / 26 % 26)))) \(String(repeating:"é",count:600))") }
         for _ in 0..<130 { for _ in 0..<60 { log.add(Sample(real:8,total:48,duration:1,gap:200),note:"hot, GPU 60 %") } }
         log.add("win"+"mac_metal: frame generation makes no frame: no drawable for a made frame")
@@ -1245,26 +1355,32 @@ import Foundation
     static func counterTests() throws {
         // One of the two counters at a time, and what earlier versions saved still says the same.
         var o = try JSONDecoder().decode(Options.self,from:Data(#"{"sensitivity":1,"mouse":true,"smoothing":true,"hud":false}"#.utf8))
-        holds(o.counter == .off && o.environment["SILVEX_HUD_LABEL"] == "1" && o.environment["WINMAC_METAL_FPS_OVERLAY"] == "0" && o.environment["SILVEX_METAL_HUD"] == nil)
+        holds(o.counter == .off && o.environment["SILVEX_HUD_LABEL"] == "1" && o.environment["SVX_METAL_FPS_OVERLAY"] == "0" && o.environment["SILVEX_METAL_HUD"] == nil)
         o.counter = .metal
-        holds(o.counter == .metal && o.environment["WINMAC_METAL_FPS_OVERLAY"] == "0" && o.environment["SILVEX_METAL_HUD"] == "1" && o.environment["SILVEX_HUD_LABEL"] == "1")
+        holds(o.counter == .metal && o.environment["SVX_METAL_FPS_OVERLAY"] == "0" && o.environment["SILVEX_METAL_HUD"] == "1" && o.environment["SILVEX_HUD_LABEL"] == "1")
         let back = try JSONDecoder().decode(Options.self,from:JSONEncoder().encode(o)); holds(back.counter == .metal)
         o.counter = .silvex
-        holds(o.counter == .silvex && o.environment["WINMAC_METAL_FPS_OVERLAY"] == "1" && o.environment["SILVEX_METAL_HUD"] == nil && o.environment["SILVEX_HUD_LABEL"] == "1")
+        holds(o.counter == .silvex && o.environment["SVX_METAL_FPS_OVERLAY"] == "1" && o.environment["SILVEX_METAL_HUD"] == nil && o.environment["SILVEX_HUD_LABEL"] == "1")
         holds(Options().counter == .silvex)
+        // Faded: fainter, never gone, from the start and live, and kept in the library. Older libraries are not faded.
+        holds(o.live == "hud=100\n" && o.environment["SILVEX_HUD_OPACITY"] == "100")
+        o.faded = true
+        holds(o.live == "hud=15\n" && o.environment["SILVEX_HUD_OPACITY"] == "15" && o.environment["SILVEX_HUD_LABEL"] == "1")
+        let faded = try JSONDecoder().decode(Options.self,from:JSONEncoder().encode(o)); holds(faded.faded == true)
+        holds(try JSONDecoder().decode(Options.self,from:Data(#"{"sensitivity":1,"mouse":true,"smoothing":true,"hud":true}"#.utf8)).faded == nil)
         print("PASS · Silvex's counter, Apple's Metal HUD or none")
     }
     static func newsTests(_ base: URL) throws {
         // A memory line of the engine once stood there as the reason a game had stopped.
-        for line in ["winmac_metal: memory at periodic: device 5.7 GiB allocated of 25.0 GiB working set; residency set 3.4 GiB in 93 allocations",
-                     "winmac_metal: display line: 600 frames shown, 4 left out","winmac_metal: alias pool heaps 1 (0.48 GiB)","msync: up and running."] { holds(Report.isNews(line)) }
-        for line in ["winmac_metal: present command buffer failed: code 8","wineserver crashed, please enable coredumps","Rosetta is missing.","winmac_metal: fatal: no device"] { holds(!Report.isNews(line)) }
+        for line in ["\(EngineName.file)_metal: memory at periodic: device 5.7 GiB allocated of 25.0 GiB working set; residency set 3.4 GiB in 93 allocations",
+                     "\(EngineName.file)_metal: display line: 600 frames shown, 4 left out","\(EngineName.file)_metal: alias pool heaps 1 (0.48 GiB)","msync: up and running."] { holds(Report.isNews(line)) }
+        for line in ["\(EngineName.file)_metal: present command buffer failed: code 8","wineserver crashed, please enable coredumps","Rosetta is missing.","\(EngineName.file)_metal: fatal: no device"] { holds(!Report.isNews(line)) }
         let script = base.appendingPathComponent("stops.sh")
         func stopped(_ text: String) throws -> String {
             try Data(text.utf8).write(to:script)
             do { try Session.run(Job(script:script,arguments:[],environment:[:]),sample:{ _ in }); return "" } catch { return error.localizedDescription }
         }
-        let memory = "print 'winmac_metal: memory at periodic: device 5.7 GiB allocated of 25.0 GiB working set'\n"
+        let memory = "print '\(EngineName.file)_metal: memory at periodic: device 5.7 GiB allocated of 25.0 GiB working set'\n"
         try holds(stopped(memory + "exit 3").hasPrefix("The game stopped with code 3"))
         try holds(stopped("print 'Rosetta is missing.'\n" + memory + "exit 1") == "Rosetta is missing.")
         print("PASS · the engine's news about memory and frames is never shown as the reason a game stopped")
@@ -1296,7 +1412,7 @@ import Foundation
         // To a file and to somebody else, who has saves of their own.
         let sent = root.appendingPathComponent("From me.svx")
         try SaveFiles.write(now.contents,info:SaveFiles.info(now.contents,saved:now.saved,name:"From me",origin:.copy),to:sent)
-        // One from before Silvex 2.5.1, with the ending it had then.
+        // One from before Silvex 3.0.0, with the ending it had then.
         let older = root.appendingPathComponent("Older",isDirectory:true)
         try fm.createDirectory(at:older,withIntermediateDirectories:true)
         try fm.copyItem(at:sent,to:older.appendingPathComponent("From me.silvex")); try fm.copyItem(at:sent,to:older.appendingPathComponent("From me.svx"))
@@ -1507,13 +1623,13 @@ import Foundation
         precondition(new.gpuTime == 61.5 && new.delay == 74.2 && old.gpuTime == nil && old.delay == nil && new.total == 60)
         precondition(Sample.read(line.replacingOccurrences(of:"74.2",with:"-1.0"))!.delay == nil)
         var forty = Graphics.forty
-        precondition(forty.environment["WINMAC_FG_TARGET"] == "40" && forty.frames == 4 && forty.custom && forty != fast && forty.render == "960 × 544" && forty.viewPercent == 30 && forty.edges && forty.sharpen == 20 && fast.environment["WINMAC_FG_TARGET"] == nil)
+        precondition(forty.environment["SVX_FG_TARGET"] == "40" && forty.frames == 4 && forty.custom && forty != fast && forty.render == "960 × 544" && forty.viewPercent == 30 && forty.edges && forty.sharpen == 20 && fast.environment["SVX_FG_TARGET"] == nil)
         // 4x responds at once unless told otherwise. 2x has no such frames.
-        holds(forty.isQuick && forty.environment["WINMAC_FG_AHEAD"] == "1" && fast.isQuick && fast.environment["WINMAC_FG_AHEAD"] == "1")
-        forty.quickResponse = false; holds(!forty.isQuick && forty.environment["WINMAC_FG_AHEAD"] == nil); forty.quickResponse = nil
-        var asked = fast; asked.fillScreen = false; holds(!asked.isQuick); asked.fillScreen = nil; asked.quickResponse = false; holds(!asked.isQuick && asked.custom); asked.quickResponse = nil; asked.generate(2); holds(!asked.isQuick && asked.environment["WINMAC_FG_AHEAD"] == nil)
-        asked.quickResponse = true; holds(asked.isQuick && asked.environment["WINMAC_FG_AHEAD"] == "1"); asked.quickResponse = nil
-        asked.generate(3); holds(asked.isQuick && asked.environment["WINMAC_FG_AHEAD"] == "1" && !asked.fills); asked.generate(1); holds(!asked.isQuick)
+        holds(forty.isQuick && forty.environment["SVX_FG_AHEAD"] == "1" && fast.isQuick && fast.environment["SVX_FG_AHEAD"] == "1")
+        forty.quickResponse = false; holds(!forty.isQuick && forty.environment["SVX_FG_AHEAD"] == nil); forty.quickResponse = nil
+        var asked = fast; asked.fillScreen = false; holds(!asked.isQuick); asked.fillScreen = nil; asked.quickResponse = false; holds(!asked.isQuick && asked.custom); asked.quickResponse = nil; asked.generate(2); holds(!asked.isQuick && asked.environment["SVX_FG_AHEAD"] == nil)
+        asked.quickResponse = true; holds(asked.isQuick && asked.environment["SVX_FG_AHEAD"] == "1"); asked.quickResponse = nil
+        asked.generate(3); holds(asked.isQuick && asked.environment["SVX_FG_AHEAD"] == "1" && !asked.fills); asked.generate(1); holds(!asked.isQuick)
         // The upscaler: a start value, the same for the engine to read during play, and nothing of it beside FSR 4.
         var up = fast
         holds(up.environment["SILVEX_UPSCALER"] == nil && up.live == "up=metalfx\ncas=0\ndetail=1\n" && up.details && up.environment["SILVEX_FINE_DETAIL"] == nil && up.environment["SILVEX_HDR"] == nil)
@@ -1529,7 +1645,7 @@ import Foundation
         holds(up.qualities.map(\.0) == [66,59,50]); up.generate(2); up.scale = 33
         holds(up.qualities.map(\.0) == [66,59,50,33] && up.percent == 33 && up.environment["SILVEX_SCALE"] == "33"); up.generate(4); holds(up.percent == 45)
         up.generate(2); try holds(SharedSetup.find(SharedSetup(graphics:up).short) == SharedSetup(graphics:up))
-        forty.generate(2); precondition(forty.environment["WINMAC_FG_TARGET"] == nil)
+        forty.generate(2); precondition(forty.environment["SVX_FG_TARGET"] == nil)
         // Chosen in an earlier build, it moves along with the set. One that was changed by hand does not.
         for own in [false,true] {
             var saved = Library(), g = Graphics.earlierForty[0]
@@ -1688,7 +1804,7 @@ import Foundation
     }
     static func longSessionTests() {
         var g = Graphics(preset:7,output:.full)
-        precondition(!g.longSession && g.environment["WINMAC_METALFX_FG_FILL"] == nil)
+        precondition(!g.longSession && g.environment["SVX_METALFX_FG_FILL"] == nil)
         g.playLong(true)
         precondition(g.longSession && g.custom)
         let env = g.environment
@@ -1697,9 +1813,9 @@ import Foundation
         g.playLong(false)
         precondition(g == Graphics(preset:7,output:.full))
         g.generate(4); g.fillScreen = false
-        precondition(g.environment["WINMAC_METALFX_FG_FILL"] == "0" && !g.fills)
+        precondition(g.environment["SVX_METALFX_FG_FILL"] == "0" && !g.fills)
         g.generate(2)
-        precondition(g.environment["WINMAC_METALFX_FG_FILL"] == nil)
+        precondition(g.environment["SVX_METALFX_FG_FILL"] == nil)
         print("PASS · long session and screen filling reach the engine, and go back")
     }
     @MainActor static func installTests(_ root: URL) throws {
@@ -1722,6 +1838,7 @@ import Foundation
         try ownEngineTests()
         try languageTests()
         try guideTests()
+        try activityTests()
         try earlierTests(root)
         print("PASS · opening from Downloads or a translocated copy asks for a move to Applications")
     }

@@ -7,7 +7,7 @@ here=${0:A:h}
 source "$here/stack.zsh"
 pin=$stack_base
 parent="$HOME/Library/Application Support/Silvex/Engines"
-root="$parent/WinMac-1.2"
+root="$parent/$old_folder-1.2"
 export GIT_TERMINAL_PROMPT=0 HOMEBREW_NO_AUTO_UPDATE=1
 export PATH="/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 step() { print -r -- "SX_STEP $*" }
@@ -92,7 +92,7 @@ esac
 cd "$root"
 # Upstream setup decides when to rebuild from the DLL timestamp. Force a
 # refresh when an earlier, interrupted setup left an old Unix bridge behind.
-bridge="target/metal/x86_64-unix/winmac_metal.so"
+bridge="target/metal/x86_64-unix/${old_name}_metal.so"
 if [[ ! -f "$bridge" ]] || ! LC_ALL=C /usr/bin/grep -aqF 'silvex.samples' "$bridge"; then
   touch tools/macos/metal-bridge.sh
 fi
@@ -104,5 +104,5 @@ LC_ALL=C /usr/bin/grep -aqF 'SILVEX_FG60' "$bridge" || fail '60 Hz frame generat
 LC_ALL=C /usr/bin/grep -aqF 'silvex.samples' "$bridge" || fail 'Steadier frames failed to build.'
 LC_ALL=C /usr/bin/grep -aqF 'SILVEX_AUDIO_CUSHION_MS' target/wine-cx/lib/wine/x86_64-unix/winecoreaudio.so &&
   LC_ALL=C /usr/bin/grep -aqF 'SILVEX_WAIT_YIELD' target/wine-cx/lib/wine/x86_64-unix/ntdll.so || fail 'Smooth audio support failed to build.'
-WINMAC_ROOT="$root" /bin/zsh -f "$here/Play Silvex.command" --check-runtime
+SVX_ROOT="$root" /bin/zsh -f "$here/Play Silvex.command" --check-runtime
 touch "$root/.silvex-ready" "$root/.silvex-studio" "$root/.silvex-metal-ir" "$root/.silvex-timing" "$root/.silvex-audio" "$root/.silvex-smooth" "$root/.silvex-steady"

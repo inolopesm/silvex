@@ -35,7 +35,7 @@ struct SaveCopyFile: Identifiable, Equatable {
 /// Layout: "SILVEXS1", the length of the description (4 bytes), the description as JSON, 16 random bytes, the sealed data.
 enum SaveFiles {
     static let ending = "svx"
-    /// Files from before 2.5.1 end in .silvex. They are the same inside and go on working.
+    /// Files from before 3.0.0 end in .silvex. They are the same inside and go on working.
     static let endings = [ending,"silvex"]
     static let type = "io.github.zidhuship.silvex.save"
     private static let mark = Data("SILVEXS1".utf8)

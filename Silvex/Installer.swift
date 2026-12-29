@@ -76,7 +76,7 @@ struct GameFile: Equatable {
         guard let pe = try handle.read(upToCount:84), pe.count == 84,
               pe.starts(with:[80,69,0,0,0x64,0x86]), pe[22] & 2 != 0, pe[23] & 0x20 == 0,
               pe[24] == 0x0b, pe[25] == 2 else { throw invalid }
-        // This WinMac build reads fixed title locations (see winmac-game/src/hooks.rs).
+        // The engine reads fixed title locations (see hooks.rs in its game crate).
         // Check the PE SizeOfImage, which can differ substantially from the file size.
         let imageSize = pe[80..<84].reversed().reduce(0) { ($0 << 8) | Int($1) }
         guard imageSize >= 0x513_F308 else {
@@ -256,22 +256,29 @@ struct PackedEngine: Equatable {
 
 enum Installer {
     /// The engine Silvex built or unpacked before 1.1. It stays as it is when the new one is installed.
-    static let previous = Library.directory.appendingPathComponent("Engines/WinMac-1.2",isDirectory:true)
+    static let previous = Library.directory.appendingPathComponent("Engines/\(EngineName.folderBefore)-1.2",isDirectory:true)
+    /// The included engine's folder, and the one it had before it was renamed.
+    static let renamed = Library.directory.appendingPathComponent("Engines/\(EngineName.folder)-1.3",isDirectory:true)
+    static let named = Library.directory.appendingPathComponent("Engines/\(EngineName.folderBefore)-1.3",isDirectory:true)
     /// Where the setup script of this Mac puts the engine: engine.zsh unpacks the included one, and install.zsh
     /// builds the earlier one from source where macOS is too old for that. Both name the same folders as here.
-    static let root = folder()
+    private(set) static var root = folder()
+    static func look() { root = folder() }
     static func folder(bundle: URL = Job.resources, base: URL = Library.directory) -> URL {
-        let new = base.appendingPathComponent("Engines/WinMac-1.3",isDirectory:true), fm = FileManager.default
+        let fm = FileManager.default
+        let both = [EngineName.folder,EngineName.folderBefore].map { base.appendingPathComponent("Engines/\($0)-1.3",isDirectory:true) }
+        let new = both.first { fm.fileExists(atPath:$0.path) } ?? both[0]
         guard PackedEngine.fitting(bundle:bundle) != nil,
               [".silvex-prebuilt",".silvex-ready"].contains(where:{ fm.fileExists(atPath:new.appendingPathComponent($0).path) }) || !fm.fileExists(atPath:new.path)
-        else { return base.appendingPathComponent("Engines/WinMac-1.2",isDirectory:true) }
+        else { return base.appendingPathComponent("Engines/\(EngineName.folderBefore)-1.2",isDirectory:true) }
         return new
     }
     /// What a finished setup leaves in the engine folder and this one does not have.
     static func unfinished(at folder: URL) -> [String] {
         let fm = FileManager.default
-        var left = [".silvex-ready",".silvex-metal-ir",".silvex-timing",".silvex-audio",".silvex-smooth","target/metal/x86_64-unix/winmac_metal.so"]
+        var left = [".silvex-ready",".silvex-metal-ir",".silvex-timing",".silvex-audio",".silvex-smooth"]
             .filter { !fm.fileExists(atPath:folder.appendingPathComponent($0).path) }
+        if !hasBridge(at:folder) { left.append("target/metal/x86_64-unix/\(EngineName.file)_metal.so") }
         if !hasSteadyUpdate(at:folder) { left.append(".silvex-steady") }
         return left
     }
@@ -280,10 +287,11 @@ enum Installer {
         root != previous && FileManager.default.fileExists(atPath:previous.appendingPathComponent("target/wine-cx/lib/external/D3DMetal.framework").path)
     }
     static var ready: Bool { FileManager.default.fileExists(atPath:root.appendingPathComponent(".silvex-ready").path) }
+    static func hasBridge(at folder: URL) -> Bool {
+        [EngineName.file,EngineName.fileBefore].contains { FileManager.default.fileExists(atPath:folder.appendingPathComponent("target/metal/x86_64-unix/\($0)_metal.so").path) }
+    }
     static func hasMetalUpdate(at folder: URL) -> Bool {
-        let fm = FileManager.default
-        return fm.fileExists(atPath:folder.appendingPathComponent(".silvex-metal-ir").path)
-            && fm.fileExists(atPath:folder.appendingPathComponent("target/metal/x86_64-unix/winmac_metal.so").path)
+        FileManager.default.fileExists(atPath:folder.appendingPathComponent(".silvex-metal-ir").path) && hasBridge(at:folder)
     }
     static func hasAudioUpdate(at folder: URL) -> Bool {
         FileManager.default.fileExists(atPath:folder.appendingPathComponent(".silvex-audio").path)
@@ -339,7 +347,7 @@ enum Installer {
         if line.contains("building CrossOver Wine") { return "Building Wine" }
         if line.contains("rebuilding Wine") { return "Updating Wine" }
         if line.contains("adding D3DMetal") || line.contains("D3DMetal already added") { return "Preparing Apple graphics" }
-        if line.contains("building WinMac") { return "Building the engine" }
+        if line.contains("building \(EngineName.folderBefore)") { return "Building the engine" }
         if line.contains("building the Metal bridge") { return "Building the Metal bridge" }
         return nil
     }
@@ -419,7 +427,7 @@ extension Store {
             let runID = UUID()
             setupID = runID
             showSetupPanel = false
-            let monitor = SetupMonitor(root:Installer.root,packed:packed) { [weak self] snapshot in
+            let monitor = SetupMonitor(root:packed ? Installer.renamed : Installer.root,packed:packed) { [weak self] snapshot in
                 DispatchQueue.main.async {
                     guard let self, self.installing, self.setupID == runID else { return }
                     self.setupProgress = snapshot
@@ -440,15 +448,16 @@ extension Store {
                             monitor.record(stage)
                         }
                     }) { _ in }
-                    let left = Installer.unfinished(at:Installer.root)
+                    let left = Installer.unfinished(at:Installer.folder())
                     guard left.isEmpty else {
-                        let names = left.map { ($0 as NSString).lastPathComponent.replacingOccurrences(of:"winmac_",with:"") }.joined(separator:", ")
+                        let names = left.map { ($0 as NSString).lastPathComponent.replacingOccurrences(of:"\(EngineName.file)_",with:"") }.joined(separator:", ")
                         throw Problem("Setup ran to the end, but parts of the engine are missing: \(names)")
                     }
                 } }
                 monitor.stop()
                 DispatchQueue.main.async {
                     guard self.setupID == runID else { return }
+                    self.followEngine()
                     self.showSetupPanel = false
                     self.busy = ""
                     self.installing = false

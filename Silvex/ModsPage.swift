@@ -30,9 +30,8 @@ struct ModsPage: View {
                     Button(tr("Remove")) { store.removeMod(mod) }.disabled(store.locked)
                     Toggle(isOn:Binding(get:{ mod.enabled },set:{ store.setMod(mod,$0) })) { Text(verbatim:mod.name) }.toggleStyle(.switch).labelsHidden().disabled(store.locked).padding(.leading,6)
                 }.glassButton().fixedSize()
-            }.padding(.vertical,10).frame(minHeight:56)
-            Hairline().opacity(0.7)
-        }
+            }.padding(.vertical,10).frame(minHeight:58)
+        }.containerValue(\.isLine,true)
     }
     private var empty:some View {
         let shape = RoundedRectangle(cornerRadius:20,style:.continuous)
@@ -47,7 +46,7 @@ struct ModsPage: View {
             .padding(.top,22)
     }
     var body:some View {
-        PageView(title:"Mods",detail:"Silvex loads them when the game starts. Your game's files are never changed.") {
+        PageView(title:"Mods",detail:"Silvex loads them when the game starts. Your game's files are never changed.",sticker:.puzzle) {
             if !store.mods.mods.isEmpty {
                 Text(tr:"Use mods").font(.system(size:13)).foregroundStyle(Color.soft)
                 Toggle(tr("Use mods"),isOn:Binding(get:{ store.mods.isOn },set:{ store.setMods($0) })).toggleStyle(.switch).labelsHidden().disabled(store.locked)
@@ -57,7 +56,7 @@ struct ModsPage: View {
             if !store.modernEngine { Note("Mods need the engine that comes with Silvex. Install it in Setup.") }
             if store.mods.mods.isEmpty { empty } else {
                 Heading("Your mods","puzzlepiece.extension.fill")
-                VStack(spacing:0) { ForEach(store.mods.mods) { row($0) } }.opacity(store.mods.isOn ? 1:0.5)
+                ForEach(store.mods.mods) { row($0).opacity(store.mods.isOn ? 1:0.5) }
                 if store.mods.hasHost {
                     Row(title:"ViceHook \(store.mods.hostVersion ?? "")",detail:"Loads by itself when a mod needs it. The newest one you added is kept.") { EmptyView() }
                 }

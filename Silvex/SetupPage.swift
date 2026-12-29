@@ -14,6 +14,7 @@ struct SetupPage: View {
         return PageView(title:"Setup",detail:linked ? "This game uses its own launcher." : store.needsEngine ? "Finish the steps below. Silvex then installs its engine by itself." : "Updates keep your games and saves.") {
             Text(tr:store.diskSpace).font(.system(size:13)).foregroundStyle(Color.soft)
         } content: {
+            MacPanel().padding(.top,8)
             Heading("Language","globe")
             Row(title:"Language",detail:"For Silvex itself. Your game keeps its own language.") { LanguageMenu(store:store) }
             if store.needsEngine { EngineSteps(store:store) } else {
@@ -95,7 +96,7 @@ private struct EngineSteps: View {
             Image(systemName:done ? "checkmark.circle.fill" : "\(number).circle").font(.system(size:22))
                 .foregroundStyle(done ? Color.signal : Color.soft).accessibilityLabel(tr(done ? "Done" : "Step \(number)"))
             Row(title:title,detail:detail) { controls }
-        }
+        }.containerValue(\.isLine,true)
     }
     var body: some View {
         let ready = store.absent?.isEmpty == true
@@ -158,9 +159,8 @@ struct UpdateRow: View {
             if case .found(let r) = store.update, !r.notes.isEmpty {
                 ScrollView { Text(verbatim:r.notes).font(.system(size:12)).foregroundStyle(Color.soft).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading) }
                     .frame(maxHeight:180).padding(.vertical,12)
-                Hairline().opacity(0.7)
             }
-        }
+        }.containerValue(\.isLine,true)
     }
 }
 

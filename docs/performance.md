@@ -2,7 +2,7 @@
 
 What limits the frame rate, what each setting changes, and how to measure it. Figures marked *measured* come from a fanless MacBook Air M5 with 16 GB, sound on. Everything else is a starting point to test.
 
-This page describes the engine that comes with Silvex 1.1 and later. Version 2.5.0 includes engine 1.3-29, which adds Fine detail, HDR with 3x and 4x, and Quick response with 2x and 3x. If Silvex built the engine on your Mac, you have the previous one: it has 60 Hz frame generation in place of 2x, 3x and 4x.
+This page describes the engine that comes with Silvex 1.1 and later. Version 3.0.0 includes engine 1.3-33. Since 1.3-29 the engine has Fine detail, HDR with 3x and 4x, and Quick response with 2x and 3x. If Silvex built the engine on your Mac, you have the previous one: it has 60 Hz frame generation in place of 2x, 3x and 4x.
 
 ## What limits the frame rate
 
@@ -54,7 +54,7 @@ It is now on with every 4x set, not only Steady 40. In a 9-minute session with i
 
 The first version of that, in engine 1.3-15, took dark or slowly moving parts of the world for text now and then, and held them still for a moment. On a real picture moved like a camera pan, up to 160 pixels of a made frame were wrong. It now also asks whether moving with the world would explain a pixel, and none are.
 
-**Who gets the fast cores.** A MacBook Air has four. The game asks for its 13 job threads to run ahead of nearly everything, so they took all four while the few threads that every frame passes through waited. On a MacBook Air, Silvex now starts the engine with `WINMAC_THREAD_ORDER=1`, which turns that order around. In the engine's own stand-in for a busy frame on an M5: 73 ms in place of 81 *(measured, without the game)*. The gain in the game has not been measured. `WINMAC_THREAD_ORDER=0` turns it off.
+**Who gets the fast cores.** A MacBook Air has four, and so does every other Mac with a base chip. The game asks for its 13 job threads to run ahead of nearly everything, so they took all four while the few threads that every frame passes through waited. On these Macs, Silvex now starts the engine with `SVX_THREAD_ORDER=1`, which turns that order around. In the engine's own stand-in for a busy frame on an M5: 73 ms in place of 81 *(measured, without the game)*. The gain in the game has not been measured. `SVX_THREAD_ORDER=0` turns it off.
 
 **One session, measured.** Quality 1080 with 4x on the MacBook Air M5, open world, minutes 4 to 6 on engine 1.3-15: 8.8 to 9.5 rendered FPS, 48 to 52 on screen, at macOS's thermal pressure level 2. A rendered frame took about 120 ms, and the graphics chip worked for about 50 of them. So the processor and the heat are the limit there. A session on engine 1.3-14 with the same settings gave 8 to 10.
 
@@ -213,7 +213,7 @@ Native 40 is 6, Quality 1080 is 8, Detail 1080 is 9 and Low Memory is 10. Those 
 
 | Variable | Values | Meaning |
 | --- | --- | --- |
-| `SILVEX_OUTPUT` | `1280x720`, `1664x936`, `1920x1080`, `2560x1440`, `3840x2160` | Output size. The last two run the game with the engine's Series X profile and are meant for an M3 Pro or better with 24 GB. We have not measured them in a game |
+| `SILVEX_OUTPUT` | `1280x720`, `1664x936`, `1920x1080`, `2560x1440`, `3840x2160` | Output size. The last two run the game with the engine's larger profile and are meant for an M3 Pro or better with 24 GB. We have not measured them in a game |
 | `SILVEX_UPSCALER_MODE` | `quality`, `balanced`, `performance` | Render size at 1440p and 4K: 67, 58 or 50%. `balanced` by default. `SILVEX_SCALE` wins over it |
 | `SILVEX_DSTORAGE_MEMCACHE_MB` | 1 to 8192 | Game files kept in memory at 1440p and 4K. 256 below 34 GB of memory, 1024 above |
 | `SILVEX_SCALE` | 40 to 100 | Render scale in percent. Held to what the game can start with: 66 at 1080p, 76 at 936p and 100 at 720p, or 62, 71 and 92 with Ultra water *(measured)*. 100 at 1440p and 66 at 4K, the engine's own limit |
@@ -233,11 +233,11 @@ Native 40 is 6, Quality 1080 is 8, Detail 1080 is 9 and Low Memory is 10. Those 
 | `SILVEX_SCALING` | `edge`, `metalfx`, `linear` | How the picture is enlarged to the display. `linear` is Simple |
 | `SILVEX_FSR4` | 0, 1 | FSR 4, where you built it. 0 by default |
 | `SILVEX_RAYS` | 0, 1 | Hardware ray tracing. 0 by default. The engine caps its position pool at 256 MB below 24 GB of memory. Its shaders are made once and kept beside the others |
-| `SILVEX_PLANTS`, `SILVEX_LIGHTING` | 0, 1 | Levels above Series S. 0 by default |
+| `SILVEX_PLANTS`, `SILVEX_LIGHTING` | 0, 1 | Levels above the game's own. 0 by default |
 | `SILVEX_TITLE` | Text | The name in the game window's title bar |
 | `SILVEX_AUDIO_CUSHION_MS` | 0, 10 to 100 | Sound buffer. 60 by default |
 
-With ray tracing on, the engine keeps a copy of the game's triangles. From engine 1.3-26 on, an M5 makes many of these copies in one step. For 90 shapes of 513 triangles on a MacBook Air M5, that took 18 µs of graphics time in place of 55, and 7 µs of processor time in place of 45, with the same result to the byte. That is a small part of a frame, and it has not been measured in a game. `WINMAC_RT_POS_TILES=0` turns it off.
+With ray tracing on, the engine keeps a copy of the game's triangles. From engine 1.3-26 on, an M5 makes many of these copies in one step. For 90 shapes of 513 triangles on a MacBook Air M5, that took 18 µs of graphics time in place of 55, and 7 µs of processor time in place of 45, with the same result to the byte. That is a small part of a frame, and it has not been measured in a game. `SVX_RT_POS_TILES=0` turns it off.
 
 For ray tracing with the sharpest picture, as **Sharp ray tracing** sets it:
 

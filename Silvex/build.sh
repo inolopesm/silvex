@@ -23,7 +23,7 @@ if [[ -n ${ENGINE_DIR:-} ]]; then
 fi
 swiftc -O -parse-as-library -swift-version 5 -target arm64-apple-macos15.0 \
     -module-cache-path "$out/ModuleCache" \
-    App.swift Language.swift AppInstall.swift Updates.swift Mods.swift ModsPage.swift SaveFiles.swift SavesPage.swift SelfUpdate.swift Profiles.swift Performance.swift PerformanceView.swift Controllers.swift Studio.swift Core.swift Running.swift Log.swift SteadyPlay.swift Share.swift Space.swift SpaceView.swift Installer.swift Shaders.swift Store.swift OpenApps.swift OpenAppsView.swift SetupProgress.swift ProgressViews.swift Artwork.swift Style.swift ShaderViews.swift Dashboard.swift Sidebar.swift HomePage.swift ControlsPage.swift SetupPage.swift GuideView.swift Earlier.swift EarlierView.swift -o "$bin"
+    App.swift Language.swift AppInstall.swift Updates.swift Mods.swift ModsPage.swift SaveFiles.swift SavesPage.swift SelfUpdate.swift Profiles.swift OwnKeys.swift OwnKeysView.swift Performance.swift PerformanceView.swift Controllers.swift Studio.swift Core.swift Running.swift Log.swift SteadyPlay.swift Share.swift Space.swift SpaceView.swift Installer.swift Shaders.swift Store.swift OpenApps.swift OpenAppsView.swift SetupProgress.swift ProgressViews.swift Artwork.swift Stickers.swift Finding.swift Ready.swift SearchPanel.swift ActivityPage.swift Style.swift ShaderViews.swift Dashboard.swift Sidebar.swift HomePage.swift ControlsPage.swift SetupPage.swift GuideView.swift Earlier.swift EarlierView.swift -o "$bin"
 # Names of the code, for debuggers only.
 strip -x "$bin"
 "$bin" --artwork "$build/previews"

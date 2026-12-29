@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Pack a finished WinMac build for the Silvex disk image:
+"""Pack a finished build of the engine for the Silvex disk image:
 pack.py <engine folder> <output folder> <Wine build folder> <dependency sources>
 
 Writes Engine.tar.xz and Engine.txt. Apple's Game Porting Toolkit files are never included: every file
@@ -22,6 +22,8 @@ LIBRARIES = {"libSDL2-2.0.0", "libfreetype.6", "libgmp.10", "libgnutls.30", "lib
 # Wine's own small tools that nothing here starts and that antivirus programs take for malware. SECURITY.md says why.
 LEFT_OUT = {"fsutil.exe"}
 
+NAME = "silvex"
+
 def run(*command, **options):
     return subprocess.run(command, check=True, stdout=subprocess.PIPE, **options).stdout
 
@@ -32,10 +34,10 @@ os.makedirs(stage)
 
 # 1. The patched source, so the licence and the exact code travel with the programs.
 for name in run("git", "-C", src, "ls-files", "-co", "--exclude-standard", "-z").decode().split("\0"):
-    if not name or not os.path.isfile(src + "/" + name) or name in ("winmac.toml",) or (name.startswith(".silvex") and name != ".silvex-root"): continue
+    if not name or not os.path.isfile(src + "/" + name) or name in (f"{NAME}.toml",) or (name.startswith(".silvex") and name != ".silvex-root"): continue
     os.makedirs(os.path.dirname(stage + "/" + name), exist_ok=True)
     shutil.copy2(src + "/" + name, stage + "/" + name)
-shutil.copy2(src + "/silvex.example.toml", stage + "/winmac.toml")
+shutil.copy2(src + "/silvex.example.toml", stage + f"/{NAME}.toml")
 open(stage + "/.silvex-next", "w").close()
 
 # 2. Wine, without headers, import libraries or anything from Apple.
@@ -66,11 +68,11 @@ for folder, folders, files in os.walk(wine):
         os.makedirs(os.path.dirname(copy), exist_ok=True)
         shutil.copy2(path, copy, follow_symlinks=False)
 
-# 3. WinMac and its Metal bridge.
-for name in ("metal/x86_64-unix/winmac_metal.so", "metal/x86_64-windows/winmac_metal.dll",
-             "metal/x86_64-unix/winmac-msc-worker", "metal/x86_64-unix/dualsense-volume",
-             "metal/arm64-unix/winmac_metal.dylib", "metal/gpu-family", "metal/winmac-family.h",
-             "x86_64-pc-windows-gnullvm/release/winmac.exe", "release/winmac", "dxc-d3dmetal", "prewarm-window"):
+# 3. The engine and its Metal bridge.
+for name in (f"metal/x86_64-unix/{NAME}_metal.so", f"metal/x86_64-windows/{NAME}_metal.dll",
+             f"metal/x86_64-unix/{NAME}-msc-worker", "metal/x86_64-unix/dualsense-volume",
+             f"metal/arm64-unix/{NAME}_metal.dylib", "metal/gpu-family", f"metal/{NAME}-family.h",
+             f"x86_64-pc-windows-gnullvm/release/{NAME}.exe", f"release/{NAME}", "dxc-d3dmetal", "prewarm-window"):
     os.makedirs(os.path.dirname(stage + "/target/" + name), exist_ok=True)
     shutil.copy2(target + "/" + name, stage + "/target/" + name)
 

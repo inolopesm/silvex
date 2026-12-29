@@ -15,7 +15,7 @@ struct HomePage: View {
             Button { store.launch() } label: {
                 Label(tr(playTitle),systemImage:store.locked ? "hourglass" : store.game == nil ? "plus":"play.fill")
             }.buttonStyle(GlassStyle(blue:true,size:.large))
-                .disabled(store.locked).keyboardShortcut(.return,modifiers:.command)
+                .disabled(store.locked)
             if store.tracking || store.installing { StopButton(store:store) }
             if store.game != nil {
                 Menu {
@@ -41,23 +41,36 @@ struct HomePage: View {
             }
         }
     }
-    private func column<Content:View>(_ title:String,@ViewBuilder content:()->Content) -> some View {
-        VStack(alignment:.leading,spacing:8) {
-            Text(tr:title).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.soft)
+    private func tile<Content:View>(_ title:String,_ symbol:String,_ color:UInt32,link:String? = nil,open:@escaping () -> Void = {},@ViewBuilder content:()->Content) -> some View {
+        VStack(alignment:.leading,spacing:5) {
+            HStack(spacing:9) {
+                Picture(symbol:symbol,color:Color(rgb:color),size:24)
+                Text(tr:title).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.soft).lineLimit(1)
+                Spacer(minLength:4)
+                if let link {
+                    Button(action:open) { HStack(spacing:4) { Text(tr:link); Image(systemName:"chevron.forward").font(.system(size:9,weight:.bold)) }.contentShape(Rectangle()) }
+                        .buttonStyle(.plain).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.paper.opacity(0.85))
+                }
+            }.padding(.bottom,7)
             content()
-            Spacer(minLength:0)
-        }.frame(maxWidth:.infinity,alignment:.leading)
+        }.padding(16).frame(maxWidth:.infinity,alignment:.leading).frame(height:134,alignment:.top).clipped().card(18)
+    }
+    /// Which frames the game renders and which are made.
+    private func bars(_ frames:Int) -> some View {
+        HStack(spacing:3) {
+            ForEach(0..<24,id:\.self) { i in Capsule().fill(i % max(1,frames) == 0 ? Color.paper:Color.paper.opacity(0.18)).frame(maxWidth:.infinity).frame(height:5) }
+        }.padding(.top,7).accessibilityHidden(true)
     }
     private var picture:some View {
         let config = store.library.graphics
-        return column(store.library.automatic ? "Graphics, chosen for this Mac" : "Graphics") {
+        return tile(store.library.automatic ? "Graphics, chosen for this Mac" : "Graphics","display",0x5670FF,link:"Adjust",open:{ store.page = .graphics }) {
             Text(tr:config.title).font(.system(size:20,weight:.semibold)).lineLimit(1)
             Text(tr:"\(config.render) to \(config.output.name)" + (config.fg ? ", \(config.frames)x frames" : ", no made frames")).font(.system(size:12)).monospacedDigit().foregroundStyle(Color.soft).lineLimit(1)
-            Button(tr("Adjust")) { store.page = .graphics }.buttonStyle(.plain).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.accentBlue)
+            bars(config.fg ? config.frames : 1)
         }
     }
     private var session:some View {
-        column(store.tracking ? "Now" : "Last session") {
+        tile(store.tracking ? "Now" : "Last session","clock.fill",0xFF9F0A,link:"History",open:{ store.page = .activity }) {
             if store.tracking, let sample = store.sample {
                 Text(tr:String(format:"%.0f FPS on screen",sample.total)).font(.system(size:20,weight:.semibold)).monospacedDigit()
                 Text(tr:String(format:"%.0f rendered by the game",sample.real)).font(.system(size:12)).monospacedDigit().foregroundStyle(Color.soft)
@@ -86,7 +99,7 @@ struct HomePage: View {
         }
     }
     private var ready:some View {
-        column("Shaders") {
+        tile("Shaders","square.3.layers.3d",0x30B158,link:"Details",open:{ store.page = .shaders; store.scanCache() }) {
             if store.tracking, let tick = store.shaders.latest, tick.left > 0 {
                 Text(tr:"\(tick.left.formatted()) left").font(.system(size:20,weight:.semibold)).monospacedDigit()
                 ProgressView(value:store.shaders.fraction).progressViewStyle(.linear)
@@ -94,11 +107,10 @@ struct HomePage: View {
                 Text(tr:(store.cache?.files ?? 0) > 0 ? "\(store.cache!.files.formatted()) saved" : "None saved yet").font(.system(size:20,weight:.semibold)).monospacedDigit()
                 Text(tr:(store.cache?.files ?? 0) > 0 ? "\(store.cache!.size) on this Mac" : "The first start builds them. It is slow once.").font(.system(size:12)).foregroundStyle(Color.soft)
             }
-            Button(tr("Details")) { store.page = .shaders; store.scanCache() }.buttonStyle(.plain).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.accentBlue)
         }
     }
     private var deck:some View {
-        VStack(alignment:.leading,spacing:18) {
+        VStack(alignment:.leading,spacing:12) {
             HStack(spacing:14) {
                 ModePicker(store:store)
                 Spacer(minLength:0)
@@ -106,21 +118,15 @@ struct HomePage: View {
                     Button(tr("Update the Engine")) { store.page = .setup }.glassButton()
                 }
             }
-            HStack(alignment:.top,spacing:22) {
-                picture
-                Rectangle().fill(Color.paper.opacity(0.12)).frame(width:1)
-                session
-                Rectangle().fill(Color.paper.opacity(0.12)).frame(width:1)
-                ready
-            }.frame(height:92)
-        }.padding(20).liquidGlass(26)
+            HStack(alignment:.top,spacing:12) { picture; session; ready }
+        }
     }
     var body: some View {
         VStack(alignment:.leading,spacing:0) {
             Spacer()
             Text(tr:store.readyLabel).font(.system(size:15,weight:.medium)).foregroundStyle(store.scene == nil ? Color.soft : Color.paper).lineLimit(1)
             Text(verbatim:(store.game?.shownTitle ?? tr("Bring your own game")) + "\u{2009}")
-                .font(.system(size:store.game == nil ? 48:92,weight:.bold)).tracking(-2.5).lineLimit(1).minimumScaleFactor(0.4)
+                .font(.system(size:store.game == nil ? 48:84,weight:.bold)).tracking(-2.8).lineLimit(1).minimumScaleFactor(0.4)
             actions.padding(.top,14).padding(.bottom,26)
             deck
             LogPanel(store:store).padding(.top,12)
@@ -129,43 +135,42 @@ struct HomePage: View {
     }
 }
 
-/// What the game or the setup says while it runs, and a copy for someone who helps.
+/// Below the cards: whether everything is ready, or what the game says while it runs.
 struct LogPanel:View {
     @ObservedObject var store:Store
-    @AppStorage("LogClosed") private var closed = false
     @LocalState private var copied = false
     private var lines:[String] { store.logLines }
+    private var log:Bool { store.isPreview ? store.locked:store.logOpen }
+    private func tab(_ name:String,_ value:Bool) -> some View {
+        Button { store.logOpen = value } label: { Text(tr:name).font(.system(size:14,weight:.semibold)).foregroundStyle(log == value ? Color.paper:Color.soft).frame(height:34).contentShape(Rectangle()) }
+            .buttonStyle(.plain).accessibilityAddTraits(log == value ? .isSelected:[])
+    }
     var body:some View {
-        VStack(alignment:.leading,spacing:12) {
-            HStack(spacing:10) {
-                Button { closed.toggle() } label: {
-                    HStack(spacing:9) {
-                        Image(systemName:"chevron.right").font(.system(size:11,weight:.bold)).foregroundStyle(Color.soft).rotationEffect(.degrees(closed ? 0:90))
-                        Text(tr:"Log").font(.system(size:14,weight:.semibold))
-                        Text(tr:store.locked && !lines.isEmpty ? "Recording" : "Last session").font(.system(size:12)).foregroundStyle(Color.soft).opacity(lines.isEmpty ? 0:1)
-                    }.contentShape(Rectangle())
-                }.buttonStyle(.plain).help(tr(closed ? "Show the log" : "Hide the log"))
+        VStack(alignment:.leading,spacing:10) {
+            HStack(spacing:20) {
+                tab("Ready check",false)
+                tab("Log",true)
+                if log, !lines.isEmpty { Text(tr:store.locked ? "Recording" : "Last session").font(.system(size:12)).foregroundStyle(Color.soft) }
                 Spacer(minLength:12)
-                Button {
+                if log { Button {
                     let board = NSPasteboard.general
                     board.clearContents()
                     board.setString(store.isPreview ? lines.joined(separator:"\n") : store.log.short(),forType:.string)
                     copied = true
                     DispatchQueue.main.asyncAfter(deadline:.now()+2) { copied = false }
                 } label: { Label(tr(copied ? "Copied" : "Copy Log"),systemImage:copied ? "checkmark":"doc.on.doc") }
-                    .glassButton().disabled(lines.isEmpty).help(tr("Copies the log for the Silvex group on Telegram. Your name, folders and the game's name are left out."))
+                    .glassButton().disabled(lines.isEmpty).help(tr("Copies the log for the Silvex group on Telegram. Your name, folders and the game's name are left out.")) }
+            }.frame(height:34)
+            if !log { ReadyList(store:store) }
+            else if lines.isEmpty {
+                Text(tr:"Nothing yet. The log fills by itself when you play.").font(.system(size:12)).foregroundStyle(Color.soft).frame(maxWidth:.infinity,minHeight:78,alignment:.topLeading)
+            } else {
+                ScrollView {
+                    Text(verbatim:lines.joined(separator:"\n")).font(.system(size:11,design:.monospaced)).foregroundStyle(Color.paper.opacity(0.82)).lineSpacing(2)
+                        .textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
+                }.defaultScrollAnchor(.bottom).frame(height:78).environment(\.layoutDirection,.leftToRight)
             }
-            if !closed {
-                if lines.isEmpty {
-                    Text(tr:"Nothing yet. The log fills by itself when you play.").font(.system(size:12)).foregroundStyle(Color.soft).frame(maxWidth:.infinity,minHeight:88,alignment:.topLeading)
-                } else {
-                    ScrollView {
-                        Text(verbatim:lines.joined(separator:"\n")).font(.system(size:11,design:.monospaced)).foregroundStyle(Color.paper.opacity(0.82)).lineSpacing(2)
-                            .textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
-                    }.defaultScrollAnchor(.bottom).frame(height:88).environment(\.layoutDirection,.leftToRight)
-                }
-            }
-        }.padding(.horizontal,20).padding(.vertical,12).liquidGlass(26)
+        }.padding(.horizontal,18).padding(.top,8).padding(.bottom,12).card(18)
     }
 }
 

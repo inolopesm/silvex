@@ -224,6 +224,10 @@ struct GraphicsPanel: View {
     }
     @ViewBuilder private var window:some View {
         Heading("While you play","macwindow")
+        // Not locked: it works in a game that is running.
+        Row(title:"Fade the overlay",detail:"The Silvex name and frame rate stay, but very faint. Works while you play") {
+            Toggle(tr("Fade the overlay"),isOn:Binding(get:{store.library.options.faded == true},set:{store.library.options.faded = $0 ? true : nil})).toggleStyle(.switch)
+        }.disabled(store.game?.linked == true)
         Group {
             if store.game?.supportsTuning != false {
                 Row(title:"Full screen") { Toggle(tr("Full screen"),isOn:Binding(get:{store.library.options.fullscreen == true},set:{store.library.options.fullscreen=$0})).toggleStyle(.switch) }
@@ -242,28 +246,62 @@ struct GraphicsPanel: View {
         }.disabled(store.locked)
     }
     private var settings: some View {
-        PageView(title:"Graphics",detail:"Changes apply the next time you play.") {
+        PageView(title:"Graphics",detail:"Changes apply the next time you play.",sticker:.display) {
             if store.game?.previous != nil { Button(tr("Restore Last Run")) { store.restoreProfile() }.glassButton().disabled(store.locked) }
             Button(tr("Benchmark")) { store.performanceOpen = true }.glassButton()
         } content: {
-            VStack(alignment:.leading,spacing:10) {
-                ModePicker(store:store)
-                Text(tr:!store.canTune && store.game != nil ? "This linked game uses its own presets." : why).font(.system(size:12)).foregroundStyle(Color.soft).padding(.leading,4)
-            }.padding(.top,16)
-            Inspector(config:store.library.graphics,modern:store.modernEngine).padding(.top,18)
-            air
-            Row(title:"Share settings",detail:"Your code is \(store.setupCode). Enter it in Silvex on another Mac for the same graphics",reset:store.canUndoShared && !store.locked ? { store.undoShared() } : nil) {
-                Button(tr(copied ? "Copied" : "Copy Code")) {
-                    store.copySetup(); copied = true
-                    DispatchQueue.main.asyncAfter(deadline:.now()+2) { copied = false }
-                }.glassButton()
-                Button(tr("Enter Code…")) { store.enterSetup() }.glassButton().disabled(store.locked)
-            }.disabled(store.game != nil && !store.canTune).padding(.top,8)
-            Group { picture }.disabled(store.locked || !store.canTune)
-            upscaling.disabled(!store.canTune || (store.locked && !store.tracking))
-            Group { if store.modernEngine { light; fixes }; water; world; motion }.disabled(store.locked || !store.canTune)
-            window
+            GlassPicker($store.topicShown,GraphicsTopic.allCases.map { ($0,$0.rawValue) },height:32).padding(.top,14)
+            switch store.topicShown {
+            case .overview:
+                VStack(alignment:.leading,spacing:10) {
+                    SetCards(store:store)
+                    Text(tr:!store.canTune && store.game != nil ? "This linked game uses its own presets." : why).font(.system(size:12)).foregroundStyle(Color.soft).padding(.leading,4)
+                }.padding(.top,20)
+                Inspector(config:store.library.graphics,modern:store.modernEngine).padding(.top,18)
+                air
+                Row(title:"Share settings",detail:"Your code is \(store.setupCode). Enter it in Silvex on another Mac for the same graphics",reset:store.canUndoShared && !store.locked ? { store.undoShared() } : nil) {
+                    Button(tr(copied ? "Copied" : "Copy Code")) {
+                        store.copySetup(); copied = true
+                        DispatchQueue.main.asyncAfter(deadline:.now()+2) { copied = false }
+                    }.glassButton()
+                    Button(tr("Enter Code…")) { store.enterSetup() }.glassButton().disabled(store.locked)
+                }.disabled(store.game != nil && !store.canTune).padding(.top,8)
+            case .picture:
+                Group { picture }.disabled(store.locked || !store.canTune)
+                upscaling.disabled(!store.canTune || (store.locked && !store.tracking))
+            case .light: Group { if store.modernEngine { light }; world; water; if store.modernEngine { fixes } }.disabled(store.locked || !store.canTune)
+            case .motion: Group { motion }.disabled(store.locked || !store.canTune)
+            case .more: window
+            }
         }
+    }
+}
+
+/// The sets side by side: what each is for, and what it draws.
+struct SetCards: View {
+    @ObservedObject var store:Store
+    private static let use = [6:"No made frames, for the quickest response",7:"The smoothest choice, and the coolest",8:"A sharper picture. Runs hotter",9:"The largest picture, for a Mac with a fan",10:"For a Mac that runs out of memory",40:"Even motion on a Mac without a fan"]
+    private func card(_ id:Int) -> some View {
+        let on = store.picked == id, shape = RoundedRectangle(cornerRadius:14,style:.continuous)
+        let config:Graphics = id == 0 ? .auto() : id == 40 ? .forty : store.profile(.find(id))
+        let rate = config.resolvedRate() ?? 30
+        return Button { store.pick(id) } label: {
+            VStack(alignment:.leading,spacing:4) {
+                HStack {
+                    Text(tr:id == 0 ? "Automatic" : id == 40 ? "Steady 40" : Preset.find(id).name).font(.system(size:14,weight:.semibold)).lineLimit(1)
+                    Spacer(minLength:6)
+                    Image(systemName:on ? "checkmark.circle.fill":"circle").font(.system(size:16)).foregroundStyle(on ? Color.paper:Color.soft.opacity(0.5))
+                }
+                Text(tr:id == 0 ? "Silvex picks what suits this Mac" : Self.use[id] ?? Preset.find(id).hint).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(2).multilineTextAlignment(.leading)
+                Spacer(minLength:0)
+                Text(tr:id == 0 ? "Recommended" : config.output.name + " · " + "Up to \(config.holdsForty ? 40 : config.fg ? rate*config.frames : rate) FPS").font(.system(size:12,weight:.medium)).monospacedDigit().foregroundStyle(id == 0 ? Color.accentBlue:Color.paper.opacity(0.85))
+            }.padding(14).frame(maxWidth:.infinity,alignment:.leading).frame(height:106)
+                .background(on ? Color.paper.opacity(0.10):Color.well,in:shape).overlay(shape.strokeBorder(on ? Color.paper.opacity(0.85):.white.opacity(0.10),lineWidth:on ? 1.5:1)).contentShape(shape)
+        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected:[])
+    }
+    var body:some View {
+        LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:10),count:3),spacing:10) { ForEach([0]+store.picks,id:\.self) { card($0) } }
+            .disabled(store.locked || store.game?.supportsTuning == false).opacity(store.locked ? 0.5:1)
     }
 }
 
@@ -329,6 +367,6 @@ struct Inspector: View {
             Spacer(minLength:0)
             Rectangle().fill(Color.paper.opacity(0.12)).frame(width:1,height:110)
             frames
-        }.padding(20).liquidGlass(22)
+        }.padding(22).card(18)
     }
 }

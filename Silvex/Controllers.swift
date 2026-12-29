@@ -31,11 +31,10 @@ import Combine
 
 struct ControllerPanel: View {
     @ObservedObject var store:Store
-    @StateObject private var monitor = PadMonitor()
-    @LocalState private var showingMap = false
-    private let pulse = Timer.publish(every:0.1,on:.main,in:.common).autoconnect()
+    @ObservedObject var monitor:PadMonitor
+    @Binding var showingMap:Bool
     var body: some View {
-        VStack(alignment:.leading,spacing:0) {
+        Cards {
             HStack(spacing:18) {
                 Image(systemName:"gamecontroller.fill").font(.system(size:44)).foregroundStyle(monitor.connected.isEmpty ? AnyShapeStyle(Color.soft) : AnyShapeStyle(Color.signal))
                 VStack(alignment:.leading,spacing:4) {
@@ -47,7 +46,7 @@ struct ControllerPanel: View {
                 Button(tr("Open Bluetooth")) {
                     if let url = URL(string:"x-apple.systempreferences:com.apple.BluetoothSettings") { NSWorkspace.shared.open(url) }
                 }.glassButton()
-            }.padding(.top,22)
+            }.padding(20).card(16).padding(.top,10)
             Group {
                 Heading("Input","gamecontroller.fill")
                 Row(title:"Use controllers") { Toggle(tr("Use controllers"),isOn:$store.library.input.enabled).toggleStyle(.switch) }
@@ -65,8 +64,7 @@ struct ControllerPanel: View {
             }.disabled(store.locked || !store.canTune)
             Note(store.modernEngine ? "Changes apply the next time you play. Stick speed and curves are in the game: press Fn F10." : store.enhanced ? "Changes apply the next time you play." : store.game?.linked == true ? "The linked game manages its own input."
                  : "Add a game and update the engine in Setup to remap buttons.")
-        }.onAppear { monitor.scan() }.onReceive(pulse) { _ in if NSApp.isActive && !store.locked { monitor.scan() } }
-            .sheet(isPresented:$showingMap) { RemapPanel(store:store) }
+        }.sheet(isPresented:$showingMap) { RemapPanel(store:store) }
     }
 }
 
