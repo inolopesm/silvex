@@ -33,6 +33,14 @@ int main(void) {
     // Quick frames never start it.
     g = (SpacingGate){0};
     for (int i = 0; i < 100; ++i) assert(!spacing_gate(&g, .037, .030));
+    // 60 Hz, asked half a refresh short of what is held: 1 of 3 refreshes, 2 of 4 and 5.
+    double hz60 = 1.0 / 60;
+    assert(fabs(spacing_whole(.050, hz60) - .5 * hz60) < 1e-9);
+    assert(fabs(spacing_whole(.052, hz60) - .5 * hz60) < 1e-9);
+    assert(fabs(spacing_whole(.0667, hz60) - 1.5 * hz60) < 1e-9);
+    assert(fabs(spacing_whole(.0833, hz60) - 1.5 * hz60) < 1e-9);
+    assert(fabs(spacing_whole(.125, hz60) - 1.5 * hz60) < 1e-9);
+    assert(spacing_whole(.050, 1.0 / 120) == 0);
     FGSpacing s = {0};
     assert(spacing_delay(&s, .025, 1) == .025);
     // The display shows frames 8 ms earlier than requested.

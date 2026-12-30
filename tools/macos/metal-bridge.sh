@@ -360,6 +360,7 @@ static int ct_on(void)
 
 #include "frame-pace.h"
 #include "fg-spacing.h"
+static double fg_refresh(void); // fg-multi.h
 
 static FGSpacing spacing;
 static int spacing_slow; // presenting thread, under submit_lock
@@ -393,6 +394,8 @@ static BOOL spacing_enabled(void)
 // neither handler retains a drawable. Only the second callback updates state.
 static double spacing_pair(id<MTLDrawable> generated, id<MTLDrawable> real, u64 frame, double dt, BOOL reset)
 {
+    double whole = spacing_whole(dt, fg_refresh());
+    if (whole > 0) return whole;
     double target = fmin(0.030, fmax(0.004, dt * 0.5));
     os_unfair_lock_lock(&spacing_lock);
     double delay = spacing_delay(&spacing, target, reset);

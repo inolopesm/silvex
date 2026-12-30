@@ -48,6 +48,17 @@ static int spacing_gate(SpacingGate *g, double interval, double gpu)
     return g->on;
 }
 
+// A screen of up to 75 Hz shows a picture only at a refresh. With three for a rendered frame (20 FPS on 60 Hz), one of
+// the two pictures gets one and the other two whatever is held: asking for half the interval only shows the real one a
+// refresh later. So whole refreshes are held, the half rounded down, and no more than the 30 ms target above reaches.
+// Asked half a refresh short, as macOS rounds up to the next one. 0: a faster screen, where the feedback below is used.
+static double spacing_whole(double interval, double refresh)
+{
+    if (!(refresh > 1.0 / 76.0)) return 0;
+    double whole = fmin(floor(interval / refresh / 2 + 0.25), floor(0.030 / refresh) + 1);
+    return (fmax(1, whole) - 0.5) * refresh;
+}
+
 static void spacing_sample(FGSpacing *s, unsigned long long epoch, unsigned long long frame,
                            double target, double generated, double real)
 {
