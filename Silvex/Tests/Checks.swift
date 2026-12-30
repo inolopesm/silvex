@@ -1338,7 +1338,8 @@ import Foundation
         // A step that does not help is not followed by more of them, except for memory.
         p = plan(); early(&p,40,12,60); early(&p,250,6,90)
         precondition(p.level == 2,"\(p.level)")
-        early(&p,200,6,90); precondition(p.level == 3)
+        early(&p,900,6,90); precondition(p.level == 2,"Nor later, at the same heat: \(p.level)")
+        early(&p,90,6,90,pressure:2); precondition(p.level == 3,"A hotter Mac gets the next one")
         feed(&p,30,6,.fair,free:5); precondition(p.level == 4 && p.world == .init(view:20,traffic:0,crowds:5))
         feed(&p,200,6,.serious,free:5); precondition(p.level == SteadyPlay.highest && p.rate == 12)
         // While the speed still falls, the next one comes after a minute.
